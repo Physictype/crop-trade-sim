@@ -11,6 +11,14 @@ const routes = {
 	// "/verify": () => import("./pages/verify.js"),
 };
 console.log("hi");
+let dialog = { visible: false };
+let dialogElement = document.getElementById("infoDialog");
+function reloadDialog() {
+	console.log(dialog);
+	if (!dialog.visible) return;
+	dialogElement.classList.remove("hidden");
+	dialogElement.innerText = dialog.msg;
+}
 async function loadRoute() {
 	const path = location.pathname;
 	console.log(path);
@@ -31,9 +39,16 @@ async function loadRoute() {
 	console.log("u gud bro");
 	const module = await route();
 	module.renderElement(document.getElementById("app"), args);
+	reloadDialog();
 	// console.log(module.htmlElement);
 	// render(module.htmlElement,document.getElementById("app"));
 }
+window.sendInfoDialog = (type, msg) => {
+	dialog.type = type;
+	dialog.msg = msg;
+	dialog.visible = true;
+	reloadDialog();
+};
 
 window.addEventListener("hashchange", loadRoute);
 window.addEventListener("load", loadRoute);

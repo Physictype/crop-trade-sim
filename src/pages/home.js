@@ -17,7 +17,6 @@ function uto0(x) {
 	return x;
 }
 
-
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
 		<div>
@@ -307,6 +306,8 @@ export async function renderElement(container, args) {
 					max: crop.defaultMax,
 					minSeasons: crop.defaultMinSeasons,
 					seasonsMap: crop.defaultSeasonsMap,
+					efficiencyMin: crop.defaultEfficiencyMin,
+					efficiencyMax: crop.defaultEfficiencyMax,
 				};
 			});
 			el2.addEventListener("click", (e) => {

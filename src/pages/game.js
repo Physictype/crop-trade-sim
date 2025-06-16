@@ -355,9 +355,14 @@ export async function renderElement(container, args) {
 		getDoc(gameDoc),
 		getDoc(playerRef),
 	]);
+    var infoDialog = document.getElementById("infoDialog");
 	if (gameDocSnapshot.exists() == false) {
-		console.error("Game not found");
-		window.location.replace("/");
+        window.sendInfoDialog("error","Game not found.");
+        window.location.replace("/");
+	}
+    if (playerSnapshot.exists() == false) {
+        window.sendInfoDialog("error","You are not in that game. Please try joining it.");
+        window.location.replace("/");
 	}
 	var gameDocData = gameDocSnapshot.data();
 	plot.style.gridTemplateColumns = `repeat(${gameDocData.plotWidth}, minmax(0, 1fr)`;
@@ -638,6 +643,11 @@ export async function renderElement(container, args) {
 				target[prop] = value;
 				return true;
 			},
+            deleteProperty(target,property) {
+                plot.children[property].style.backgroundImage = "";
+                delete target[property];
+                return true;
+            },
 		}),
 		get money() {
 			return this._money;
@@ -739,10 +749,13 @@ export async function renderElement(container, args) {
 			);
 		});
 	});
-
+    let waitingPlayerUpdate=false;
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
 		if (timer.innerText == "0:00" || data.roundSection == "Trading") {
+            if (timer.innerText == "0:00") {
+                waitingPlayerUpdate = true;
+            }
 			gameDocData = data;
 			document.getElementById("season").innerText = [
 				"Spring",
@@ -751,29 +764,7 @@ export async function renderElement(container, args) {
 				"Winter",
 			][data.season];
 			document.getElementById("stage").innerText = data.roundSection;
-			getDoc(playerRef).then((playerDocSnap) => {
-				let data = playerDocSnap.data();
-				playerData.crops = data.crops;
-				playerData.money = data.money;
-				Object.keys(data.plot).forEach((key) => {
-					if (key < 0 || key >= plot.children.length) {
-						return;
-					}
-					playerData.plot[key] = data.plot[key];
-				});
-				console.log(playerData.seeds);
-				Object.keys(data.seeds).forEach((key) => {
-					console.log(key, data.seeds[key]);
-					playerData.seeds[key] = data.seeds[key];
-				});
-				Object.keys(availableCrops).forEach((crop) => {
-					if (seedButtons[crop]) {
-						seedButtons[crop].children[0].innerText = uto0(
-							playerData.seeds[crop],
-						);
-					}
-				});
-			});
+			
 			let seconds = Math.ceil((data.endTimestamp - Date.now()) / 1000);
 			if (seconds < 0) {
 				seconds = 0;
@@ -797,4 +788,40 @@ export async function renderElement(container, args) {
 			}
 		}
 	});
+    onSnapshot(playerRef,(playerDocSnap) => {
+        if (waitingPlayerUpdate || gameDocData.roundSection == "Trading") {
+            waitingPlayerUpdate = false;
+            console.log("????");
+				let data = playerDocSnap.data();
+                Object.keys(playerData.crops).forEach((key) => {
+                    playerData.crops = data.crops[key];
+                    console.log("woah there");
+                })
+				playerData.money = data.money;
+                console.log("plot",playerData.plot,data.plot);
+				Object.keys(data.plot).forEach((key) => {
+					if (key < 0 || key >= plot.children.length) {
+						return;
+					}
+					playerData.plot[key] = data.plot[key];
+				});
+                Object.keys(playerData.plot).forEach((key) => {
+                    if (!Object.keys(data.plot).includes(key)) {
+                        console.log("hm?");
+                        delete playerData.plot[key];
+                    }
+                })
+				console.log(playerData.seeds);
+				Object.keys(data.seeds).forEach((key) => {
+					console.log(key, data.seeds[key]);
+					playerData.seeds[key] = data.seeds[key];
+				});
+				Object.keys(availableCrops).forEach((crop) => {
+					if (seedButtons[crop]) {
+						seedButtons[crop].children[0].innerText = uto0(
+							playerData.seeds[crop],
+						);
+					}
+				});
+			}})
 }

@@ -71,6 +71,7 @@ export async function renderElement(container, args) {
 		leaderboard.appendChild(el);
 	});
 	onSnapshot(playersRef, (snapshot) => {
+		console.log("erm");
 		snapshot.docs.forEach((doc) => {
 			let playerData = doc.data();
 			let score = 0;
@@ -82,7 +83,23 @@ export async function renderElement(container, args) {
 			});
 			score += moneyUtilityFunction(playerData.money);
 			console.log(doc.id, score);
+			if (!(doc.id in playerElements)) {
+				let el = document.createElement("tr");
+				let nickname = document.createElement("td");
+				nickname.innerText = doc.data().nickname;
+				let score = document.createElement("td");
+				el.appendChild(nickname);
+				el.appendChild(score);
+				playerElements[doc.id] = el;
+			}
 			playerElements[doc.id].children[1].innerText = score;
+		});
+		let playerIds = snapshot.docs.map((doc) => doc.id);
+		Object.keys(playerElements).forEach((id) => {
+			if (!playerIds.includes(id)) {
+				console.log("??");
+				delete playerElements[id];
+			}
 		});
 		let elementsArray = Object.values(playerElements);
 		elementsArray.sort((a, b) => {
@@ -96,8 +113,8 @@ export async function renderElement(container, args) {
 				parseInt(a.children[1].innerText)
 			);
 		});
-		elementsArray.forEach((element) => {
-			leaderboard.removeChild(element);
+		Array.from(leaderboard.children).forEach((child) => {
+			leaderboard.removeChild(child);
 		});
 		elementsArray.forEach((element) => {
 			leaderboard.appendChild(element);
