@@ -132,7 +132,8 @@ export async function renderElement(container, args) {
 		}).then((value) => {
 			if (value.ok || value.message !== "Game already started") {
 				window.location.pathname =
-					"/game/" + document.getElementById("gameId").value;
+					"/crop-trade-sim/game/" +
+					document.getElementById("gameId").value;
 			} else {
 			}
 		});
@@ -335,7 +336,8 @@ export async function renderElement(container, args) {
 			},
 		}).then(async (value) => {
 			if (value.ok) {
-				window.location.pathname = "/host/" + (await value.text());
+				window.location.pathname =
+					"/crop-trade-sim/host/" + (await value.text());
 			} else {
 				console.error("Failed to create game");
 			}

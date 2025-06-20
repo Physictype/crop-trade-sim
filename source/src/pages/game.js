@@ -377,14 +377,14 @@ export async function renderElement(container, args) {
 	var infoDialog = document.getElementById("infoDialog");
 	if (gameDocSnapshot.exists() == false) {
 		window.sendInfoDialog("error", "Game not found.");
-		window.location.replace("/");
+		window.location.replace("/crop-trade-sim/");
 	}
 	if (playerSnapshot.exists() == false) {
 		window.sendInfoDialog(
 			"error",
 			"You are not in that game. Please try joining it.",
 		);
-		window.location.replace("/");
+		window.location.replace("/crop-trade-sim/");
 	}
 	var gameDocData = gameDocSnapshot.data();
 	plot.style.gridTemplateColumns = `repeat(${gameDocData.plotWidth}, minmax(0, 1fr)`;
