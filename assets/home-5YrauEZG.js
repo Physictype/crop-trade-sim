@@ -1,4 +1,4 @@
-import{g as f,c as y,h as E,a as x}from"./firebase-JZ5KUJlZ.js";import{E as k,_ as L}from"./index-BWrlDIo5.js";const C=E.bind(L);async function B(u,w){const m=C`<div class="pointer-none select-none">
+import{g as f,c as y,h as E,a as x}from"./firebase-JZ5KUJlZ.js";import{E as k,_ as L}from"./index-BdngjMtd.js";const C=E.bind(L);async function B(u,w){const m=C`<div class="pointer-none select-none">
 		<div>
 			<form>
 				<label>Game ID</label>
