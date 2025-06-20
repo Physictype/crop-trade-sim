@@ -20,7 +20,7 @@ function uto0(x) {
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
 		<div class="flex gap-3">
-			<div>Game ID <span id="gameId"></span></div>
+			<div>Game ID <span id="gameId" class="select-all"></span></div>
 
 			<div><button id="startButton">Start Game!</button></div>
 		</div>
@@ -35,7 +35,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("gameId").innerText = args["gameId"];
 	document.getElementById("startButton").addEventListener("click", (e) => {
-		fetch("http://localhost:3000/startGame", {
+		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/startGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({

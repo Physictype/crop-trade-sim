@@ -14,14 +14,17 @@ export async function renderElement(container, args) {
 
 	const idToken = await result.user.getIdToken(true);
 
-	await fetch("http://localhost:3000/sessionLogin", {
-		method: "POST",
-		headers: {
-			"Content-Type": "application/json",
+	await fetch(
+		"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/sessionLogin",
+		{
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ idToken }),
+			credentials: "include",
 		},
-		body: JSON.stringify({ idToken }),
-		credentials: "include",
-	});
+	);
 	window.location.replace("/");
 	window.localStorage.setItem("userId", result.user.uid);
 }

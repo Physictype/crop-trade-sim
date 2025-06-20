@@ -9,6 +9,7 @@ import {
 	getDocs,
 	onSnapshot,
 } from "firebase/firestore";
+import _ from "lodash";
 
 function uto0(x) {
 	if (x == null) {
@@ -24,31 +25,42 @@ function nestedIndex(obj, path) {
 	});
 	return curr;
 }
+function assignNestedIndex(obj, path, val) {
+	if (path.split(".").length == 1) {
+		obj[path] = val;
+		return obj;
+	}
+	let split = path.split(/\.(.*)/s);
+	let head = split[0];
+	let tail = split[1];
+	obj[head] = assignNestedIndex(obj[head], tail, val);
+	return obj;
+}
 
-function expandKeys(obj,path) {
-    if (path.split(".").length == 1) {
-        if (path == "*") {
-            return Object.keys(obj);
-        } else {
-            return path;
-        }
-    }
-    let split = path.split(/\.(.*)/s);
-    let head = split[0];
-    let tail = split[1];
-    let res = [];
-    if (head == "*") {
-        Object.keys(obj).forEach((key) => {
-            expandKeys(obj[key],tail).forEach((pathTail) => {
-                res.push(key+"."+pathTail);
-            });
-        });
-    } else {
-        expandKeys(obj[head],tail).forEach((pathTail) => {
-            res.push(head+"."+pathTail);
-        });
-    }
-    return res;
+function expandKeys(obj, path) {
+	if (path.split(".").length == 1) {
+		if (path == "*") {
+			return Object.keys(obj);
+		} else {
+			return path;
+		}
+	}
+	let split = path.split(/\.(.*)/s);
+	let head = split[0];
+	let tail = split[1];
+	let res = [];
+	if (head == "*") {
+		Object.keys(obj).forEach((key) => {
+			expandKeys(obj[key], tail).forEach((pathTail) => {
+				res.push(key + "." + pathTail);
+			});
+		});
+	} else {
+		expandKeys(obj[head], tail).forEach((pathTail) => {
+			res.push(head + "." + pathTail);
+		});
+	}
+	return res;
 }
 
 function evaluateUpgrade(data, upgrade, target) {
@@ -58,14 +70,14 @@ function evaluateUpgrade(data, upgrade, target) {
 	if (typeof upgrade == "number") {
 		return upgrade;
 	}
-    if (upgrade == "this") {
-        return nestedIndex(data,target);
-    }
+	if (upgrade == "this") {
+		return nestedIndex(data, target);
+	}
 	if (typeof upgrade == "string") {
 		return nestedIndex(data, upgrade);
 	}
-	let leftEval = evaluateUpgrade(data, upgrade.left);
-	let rightEval = evaluateUpgrade(data, upgrade.right);
+	let leftEval = evaluateUpgrade(data, upgrade.left, target);
+	let rightEval = evaluateUpgrade(data, upgrade.right, target);
 	switch (upgrade.operation) {
 		case "+":
 			return leftEval + rightEval;
@@ -86,14 +98,18 @@ function evaluateUpgrade(data, upgrade, target) {
 function applyUpgradeBundles(_player, _data) {
 	let data = _.cloneDeep(_data);
 	data.player = _.cloneDeep(_player);
-    _player.upgradeBundles.forEach((upgradeBundle) => {
-        upgradeBundle.upgrades.forEach((upgrade) => {
-            let _data = _.cloneDeep(data);
-            expandKeys(upgrade.target).forEach((key) => {
-                nestedIndex(data.player,key) = evaluateUpgrade(_data, upgrade, key);
-            });
-        });
-    })
+	_player.upgradeBundles.forEach((upgradeBundle) => {
+		upgradeBundle.upgrades.forEach((upgrade) => {
+			let _data = _.cloneDeep(data);
+			expandKeys(_data, upgrade.target).forEach((key) => {
+				assignNestedIndex(
+					data,
+					key,
+					evaluateUpgrade(_data, upgrade, key),
+				);
+			});
+		});
+	});
 	return data.player;
 }
 
@@ -207,19 +223,22 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 			if (totalCost > playerData.money) {
 				return;
 			}
-			fetch("http://localhost:3000/tradeFromOffer", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: gameId,
-					targetId: playerId,
-					type: crop,
-					num: amount,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
+			fetch(
+				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/tradeFromOffer",
+				{
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: gameId,
+						targetId: playerId,
+						type: crop,
+						num: amount,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
 				},
-			});
+			);
 		},
 	);
 }
@@ -355,14 +374,17 @@ export async function renderElement(container, args) {
 		getDoc(gameDoc),
 		getDoc(playerRef),
 	]);
-    var infoDialog = document.getElementById("infoDialog");
+	var infoDialog = document.getElementById("infoDialog");
 	if (gameDocSnapshot.exists() == false) {
-        window.sendInfoDialog("error","Game not found.");
-        window.location.replace("/");
+		window.sendInfoDialog("error", "Game not found.");
+		window.location.replace("/");
 	}
-    if (playerSnapshot.exists() == false) {
-        window.sendInfoDialog("error","You are not in that game. Please try joining it.");
-        window.location.replace("/");
+	if (playerSnapshot.exists() == false) {
+		window.sendInfoDialog(
+			"error",
+			"You are not in that game. Please try joining it.",
+		);
+		window.location.replace("/");
 	}
 	var gameDocData = gameDocSnapshot.data();
 	plot.style.gridTemplateColumns = `repeat(${gameDocData.plotWidth}, minmax(0, 1fr)`;
@@ -379,7 +401,6 @@ export async function renderElement(container, args) {
 	document.getElementById("stage").innerText = gameDocData.roundSection;
 
 	var availableCrops = gameDocData.availableCrops;
-	console.log(availableCrops);
 	var timer = document.getElementById("timer");
 	setInterval(() => {
 		let seconds = Math.ceil((gameDocData.endTimestamp - Date.now()) / 1000);
@@ -400,6 +421,7 @@ export async function renderElement(container, args) {
 			(seconds % 60).toString().padStart(2, "0");
 	});
 	var playerData = playerSnapshot.data();
+	playerData = applyUpgradeBundles(playerData, gameDocData);
 
 	var seedButtons = {};
 	var cropDisplays = {};
@@ -416,13 +438,13 @@ export async function renderElement(container, args) {
 		// Create seed button
 		let seedContainer = document.createElement("div");
 		seedContainer.style.backgroundImage = `url('/crops/${crop}.png')`;
-		let seedContent = html`<p class="absolute right-1 bottom-0 text-sm">
-			${uto0(playerData.seeds[crop])}
-		</p>`;
+		let seedContent = html`<p class="absolute top-0 right-1 text-sm">+1</p>
+			<p class="absolute right-1 bottom-0 text-sm">
+				${uto0(playerData.seeds[crop])}
+			</p>`;
 		document.getElementById("seeds").appendChild(seedContainer);
 		render(seedContent, seedContainer);
 		seedContainer.addEventListener("click", (e) => {
-			console.log(gameDocData.roundSection);
 			if (
 				gameDocData.roundSection != "Planting" ||
 				gameDocData.round == 0
@@ -458,7 +480,6 @@ export async function renderElement(container, args) {
 			/>price per`;
 		const offeringContainer = document.createElement("div");
 		render(offeringDiv, offeringContainer);
-		console.log(offeringContainer);
 		offeringContainer.children[1].value =
 			playerData.offers[crop]?.num || "";
 		offeringContainer.children[2].value =
@@ -482,19 +503,24 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[1].value) < 0) {
 				offeringContainer.children[1].value = 0;
 			}
-			fetch("http://localhost:3000/offerCrop", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: args["gameId"],
-					crop: crop,
-					num: parseInt(offeringContainer.children[1].value) || 0,
-					price: parseFloat(offeringContainer.children[2].value) || 0,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
+			fetch(
+				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/offerCrop",
+				{
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						crop: crop,
+						num: parseInt(offeringContainer.children[1].value) || 0,
+						price:
+							parseFloat(offeringContainer.children[2].value) ||
+							0,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
 				},
-			});
+			);
 		});
 		offeringContainer.children[2].addEventListener("change", (e) => {
 			if (
@@ -508,19 +534,24 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[2].value) < 0) {
 				offeringContainer.children[2].value = 0;
 			}
-			fetch("http://localhost:3000/offerCrop", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: args["gameId"],
-					crop: crop,
-					num: parseInt(offeringContainer.children[1].value) || 0,
-					price: parseFloat(offeringContainer.children[2].value) || 0,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
+			fetch(
+				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/offerCrop",
+				{
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						crop: crop,
+						num: parseInt(offeringContainer.children[1].value) || 0,
+						price:
+							parseFloat(offeringContainer.children[2].value) ||
+							0,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
 				},
-			});
+			);
 		});
 		document.getElementById("offers").appendChild(offeringContainer);
 
@@ -554,11 +585,9 @@ export async function renderElement(container, args) {
 		</div>`;
 		let temp = document.createElement("div");
 		render(cropRow, temp);
-		console.log(temp);
 		let buyFields = temp.children[0].children[2].children[0];
 		buyFields.children[0].addEventListener("change", (e) => {
 			let amount = parseInt(buyFields.children[0].value);
-			console.log(amount);
 			if (isNaN(amount) || amount < 0) {
 				amount = 0;
 			}
@@ -577,18 +606,16 @@ export async function renderElement(container, args) {
 					availableCrops[crop].basePrice * Math.pow(amount, 0.9),
 				);
 			}
-			console.log(totalCost);
 			let pricePer = totalCost / amount || availableCrops[crop].basePrice;
 			buyFields.children[1].children[0].innerText = totalCost;
 			buyFields.children[2].children[0].innerText = pricePer.toFixed(2);
 		});
 		let buyButton = temp.children[0].children[2].children[1];
 		buyButton.addEventListener("click", (e) => {
-			if (gameDocData.round == 0) {
+			if (gameDocData.currentRound == 0) {
 				return;
 			}
 			let amount = parseInt(buyFields.children[0].value);
-			console.log(amount);
 			if (isNaN(amount) || amount <= 0) {
 				return;
 			}
@@ -600,7 +627,7 @@ export async function renderElement(container, args) {
 			buyFields.children[0].value = 0;
 			buyFields.children[1].children[0].innerText = 0;
 			buyFields.children[2].children[0].innerText = 0;
-			fetch("http://localhost:3000/buySeed", {
+			fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/buySeed", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -631,7 +658,7 @@ export async function renderElement(container, args) {
 		_money: playerData.money,
 		seeds: new Proxy(playerData.seeds, {
 			set(target, prop, value) {
-				seedButtons[prop].children[0].innerText = uto0(value);
+				seedButtons[prop].children[1].innerText = uto0(value);
 				target[prop] = uto0(value);
 				return true;
 			},
@@ -643,11 +670,18 @@ export async function renderElement(container, args) {
 				target[prop] = value;
 				return true;
 			},
-            deleteProperty(target,property) {
-                plot.children[property].style.backgroundImage = "";
-                delete target[property];
-                return true;
-            },
+			deleteProperty(target, property) {
+				plot.children[property].style.backgroundImage = "";
+				delete target[property];
+				return true;
+			},
+		}),
+		cropEfficiencies: new Proxy(playerData.cropEfficiencies, {
+			set(target, prop, value) {
+				seedButtons[prop].children[0].innerText = "+" + uto0(value);
+				target[prop] = uto0(value);
+				return true;
+			},
 		}),
 		get money() {
 			return this._money;
@@ -666,23 +700,26 @@ export async function renderElement(container, args) {
 		cell.addEventListener("click", function () {
 			if (
 				gameDocData.roundSection != "Planting" ||
-				gameDocData.round == 0
+				gameDocData.currentRound == 0
 			) {
 				return;
 			}
 			if (playerData.seeds[selectedSeed] > 0) {
-				fetch("http://localhost:3000/plantSeed", {
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: args["gameId"],
-						seed: selectedSeed,
-						idx: i,
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
+				fetch(
+					"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/plantSeed",
+					{
+						method: "POST",
+						credentials: "include",
+						body: JSON.stringify({
+							gameId: args["gameId"],
+							seed: selectedSeed,
+							idx: i,
+						}),
+						headers: {
+							"Content-type": "application/json; charset=UTF-8",
+						},
 					},
-				});
+				);
 				playerData.plot[i] = { type: selectedSeed, stage: 0 };
 				playerData.seeds[selectedSeed]--;
 			}
@@ -717,14 +754,6 @@ export async function renderElement(container, args) {
 		plot.appendChild(cell);
 	}
 	document.getElementById("gameId").innerText = args["gameId"];
-	onSnapshot(gameDoc, (docSnap) => {
-		if (docSnap.exists()) {
-			console.log("Document data:", docSnap.data());
-		} else {
-			console.log("No such document!");
-		}
-	});
-	console.log(playerData);
 	Object.keys(playerData.plot).forEach((key) => {
 		if (key < 0 || key >= plot.children.length) {
 			return;
@@ -733,7 +762,9 @@ export async function renderElement(container, args) {
 			"url('/crops/" + playerData.plot[key].type + ".png')";
 	});
 	Object.keys(playerData.crops).forEach((key) => {
-		seedButtons[key].children[0].innerText = uto0(playerData.seeds[key]);
+		seedButtons[key].children[0].innerText =
+			"+" + uto0(playerData.cropEfficiencies[key]);
+		seedButtons[key].children[1].innerText = uto0(playerData.seeds[key]);
 	});
 
 	getDocs(collection(gameDoc, "players")).then((snapshot) => {
@@ -749,13 +780,13 @@ export async function renderElement(container, args) {
 			);
 		});
 	});
-    let waitingPlayerUpdate=false;
+	let waitingPlayerUpdate = false;
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
 		if (timer.innerText == "0:00" || data.roundSection == "Trading") {
-            if (timer.innerText == "0:00") {
-                waitingPlayerUpdate = true;
-            }
+			if (timer.innerText == "0:00") {
+				waitingPlayerUpdate = true;
+			}
 			gameDocData = data;
 			document.getElementById("season").innerText = [
 				"Spring",
@@ -764,7 +795,7 @@ export async function renderElement(container, args) {
 				"Winter",
 			][data.season];
 			document.getElementById("stage").innerText = data.roundSection;
-			
+
 			let seconds = Math.ceil((data.endTimestamp - Date.now()) / 1000);
 			if (seconds < 0) {
 				seconds = 0;
@@ -788,40 +819,43 @@ export async function renderElement(container, args) {
 			}
 		}
 	});
-    onSnapshot(playerRef,(playerDocSnap) => {
-        if (waitingPlayerUpdate || gameDocData.roundSection == "Trading") {
-            waitingPlayerUpdate = false;
-            console.log("????");
-				let data = playerDocSnap.data();
-                Object.keys(playerData.crops).forEach((key) => {
-                    playerData.crops = data.crops[key];
-                    console.log("woah there");
-                })
-				playerData.money = data.money;
-                console.log("plot",playerData.plot,data.plot);
-				Object.keys(data.plot).forEach((key) => {
-					if (key < 0 || key >= plot.children.length) {
-						return;
-					}
-					playerData.plot[key] = data.plot[key];
-				});
-                Object.keys(playerData.plot).forEach((key) => {
-                    if (!Object.keys(data.plot).includes(key)) {
-                        console.log("hm?");
-                        delete playerData.plot[key];
-                    }
-                })
-				console.log(playerData.seeds);
-				Object.keys(data.seeds).forEach((key) => {
-					console.log(key, data.seeds[key]);
-					playerData.seeds[key] = data.seeds[key];
-				});
-				Object.keys(availableCrops).forEach((crop) => {
-					if (seedButtons[crop]) {
-						seedButtons[crop].children[0].innerText = uto0(
-							playerData.seeds[crop],
-						);
-					}
-				});
-			}})
+	onSnapshot(playerRef, (playerDocSnap) => {
+		if (
+			timer.innerText == "0:00" ||
+			waitingPlayerUpdate ||
+			gameDocData.roundSection == "Trading"
+		) {
+			waitingPlayerUpdate = false;
+			let data = playerDocSnap.data();
+			data = applyUpgradeBundles(data, gameDocData);
+			Object.keys(data.crops).forEach((key) => {
+				playerData.crops[key] = data.crops[key];
+			});
+			playerData.money = data.money;
+			Object.keys(data.plot).forEach((key) => {
+				if (key < 0 || key >= plot.children.length) {
+					return;
+				}
+				playerData.plot[key] = data.plot[key];
+			});
+			Object.keys(playerData.plot).forEach((key) => {
+				if (!Object.keys(data.plot).includes(key)) {
+					delete playerData.plot[key];
+				}
+			});
+			Object.keys(data.seeds).forEach((key) => {
+				playerData.seeds[key] = data.seeds[key];
+			});
+			Object.keys(data.cropEfficiencies).forEach((key) => {
+				playerData.cropEfficiencies[key] = data.cropEfficiencies[key];
+			});
+			// Object.keys(availableCrops).forEach((crop) => {
+			// 	if (seedButtons[crop]) {
+			// 		seedButtons[crop].children[1].innerText = uto0(
+			// 			playerData.seeds[crop],
+			// 		);
+			// 	}
+			// });
+		}
+	});
 }

@@ -10,22 +10,18 @@ const routes = {
 	// "/dashboard": () => import("./pages/dashboard.js"),
 	// "/verify": () => import("./pages/verify.js"),
 };
-console.log("hi");
 let dialog = { visible: false };
 let dialogElement = document.getElementById("infoDialog");
 function reloadDialog() {
-	console.log(dialog);
 	if (!dialog.visible) return;
 	dialogElement.classList.remove("hidden");
 	dialogElement.innerText = dialog.msg;
 }
 async function loadRoute() {
 	const path = location.pathname;
-	console.log(path);
 	var route;
 	var args = {};
 	args["playerId"] = window.localStorage.getItem("userId") || null;
-	console.log(args["playerId"]);
 	if (path.includes("game")) {
 		route = routes["/game"];
 		args["gameId"] = path.substring(6);
@@ -36,12 +32,9 @@ async function loadRoute() {
 		route = routes["/host"];
 		args["gameId"] = path.substring(6);
 	}
-	console.log("u gud bro");
 	const module = await route();
 	module.renderElement(document.getElementById("app"), args);
 	reloadDialog();
-	// console.log(module.htmlElement);
-	// render(module.htmlElement,document.getElementById("app"));
 }
 window.sendInfoDialog = (type, msg) => {
 	dialog.type = type;
@@ -52,8 +45,26 @@ window.sendInfoDialog = (type, msg) => {
 
 window.addEventListener("hashchange", loadRoute);
 window.addEventListener("load", loadRoute);
-console.log("loaded");
-if (window.localStorage.getItem("userId") === null) {
-	window.location.replace("/login");
-}
-console.log(document.cookie);
+fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/authenticated", {
+	method: "GET",
+	credentials: "include",
+	headers: {
+		"Content-type": "application/json; charset=UTF-8",
+	},
+}).then((value) => {
+	if (value.ok) {
+		if (
+			location.pathname == "/login" ||
+			location.pathname == "/finishLogin"
+		) {
+			window.location.replace("/");
+		}
+	} else {
+		if (
+			location.pathname != "/login" &&
+			location.pathname != "/finishLogin"
+		) {
+			window.location.replace("/login");
+		}
+	}
+});

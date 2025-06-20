@@ -52,6 +52,7 @@ export async function renderElement(container, args) {
 					<label>Trading duration (seconds): </label>
 					<input type="number" id="tradingTime" value="60" />
 					<br />
+					<h3 class="text-xl">Other Settings</h3>
 					<label>Initial money: </label>
 					<input type="number" id="initialMoney" value="100000" />
 					<label>Plot width: </label>
@@ -71,7 +72,9 @@ export async function renderElement(container, args) {
 						id="allCrops"
 					></div>
 					<br />
-					<select id="cropType"></select
+					<label>Edit crop parameters:</label>
+					<select id="cropType">
+						<option value=""></option></select
 					><br />
 					<div class="flex flex-col" id="cropProperties">
 						<label>Base price</label>
@@ -104,7 +107,6 @@ export async function renderElement(container, args) {
 							/>
 						</div>
 					</div>
-
 					<input type="submit" id="submitNewGame" value="Submit" />
 				</form>
 				<form class="gap-5"></form>
@@ -117,7 +119,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("joinButton").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("http://localhost:3000/joinGame", {
+		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/joinGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({
@@ -127,18 +129,13 @@ export async function renderElement(container, args) {
 			headers: {
 				"Content-type": "application/json; charset=UTF-8",
 			},
-		})
-			.then((value) => {
-				if (value.ok || value.message !== "Game already started") {
-					window.location.pathname =
-						"/game/" + document.getElementById("gameId").value;
-				} else {
-				}
-			})
-			.catch((error) => {
-				console.log("what");
-				console.log("error:", error);
-			});
+		}).then((value) => {
+			if (value.ok || value.message !== "Game already started") {
+				window.location.pathname =
+					"/game/" + document.getElementById("gameId").value;
+			} else {
+			}
+		});
 	});
 
 	document.querySelectorAll(".overlay-button").forEach((element) => {
@@ -247,18 +244,12 @@ export async function renderElement(container, args) {
 			return;
 		}
 		cropProperties.classList.remove("!hidden");
-		console.log("hello there");
 		cropProperties.children[1].value =
 			currentRequest.availableCrops[cropTypeSelector.value].basePrice;
 		cropProperties.children[4].value =
 			currentRequest.availableCrops[cropTypeSelector.value].max;
 		cropProperties.children[7].value =
 			currentRequest.availableCrops[cropTypeSelector.value].minSeasons;
-		console.log(cropProperties.children[7]);
-		console.log(
-			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
-				2,
-		);
 		cropProperties.children[10].children[0].checked =
 			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
 			0b0001;
@@ -280,7 +271,6 @@ export async function renderElement(container, args) {
 	await getDocs(collection(firestore, "cropData")).then((snapshot) => {
 		snapshot.docs.forEach((doc) => {
 			selectedCropsFlags[doc.id] = false;
-			console.log(doc.id);
 			let crop = doc.data();
 			crops[doc.id] = crop;
 			let el1 = document.createElement("div");
@@ -314,6 +304,7 @@ export async function renderElement(container, args) {
 				el1.classList.toggle("!hidden");
 				el2.classList.toggle("!hidden");
 				option.classList.toggle("!hidden");
+				cropProperties.classList.add("!hidden");
 				selectedCropsFlags[doc.id] = false;
 				let substituteFound = false;
 				Array.from(cropTypeSelector.children).forEach((el) => {
@@ -335,7 +326,7 @@ export async function renderElement(container, args) {
 	cropTypeSelector.value = "";
 	document.getElementById("submitNewGame").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("http://localhost:3000/createGame", {
+		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/createGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify(currentRequest),
@@ -343,7 +334,6 @@ export async function renderElement(container, args) {
 				"Content-type": "application/json; charset=UTF-8",
 			},
 		}).then(async (value) => {
-			console.log(value);
 			if (value.ok) {
 				window.location.pathname = "/host/" + (await value.text());
 			} else {
