@@ -37,10 +37,11 @@ export function renderElement(container, args) {
 		// 	},
 		// });
 		let email = document.getElementById("email").value;
+		console.log(location.origin);
 		var actionCodeSettings = {
 			// URL you want to redirect back to. The domain (www.example.com) for this
 			// URL must be in the authorized domains list in the Firebase Console.
-			url: "http://localhost:5173/finishLogin",
+			url: location.origin + "/finishLogin",
 			// This must be true.
 			handleCodeInApp: true,
 			iOS: {

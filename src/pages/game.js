@@ -370,6 +370,7 @@ export async function renderElement(container, args) {
 		"players",
 		args["playerId"],
 	);
+	console.log(gameDoc, playerRef, getDoc);
 	var [gameDocSnapshot, playerSnapshot] = await Promise.all([
 		getDoc(gameDoc),
 		getDoc(playerRef),
