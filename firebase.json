@@ -1,7 +1,19 @@
 {
 	"hosting": {
-		"public": "src/dist",
+		"public": "./src/dist",
 		"ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-		"rewrites": [{ "source": "**", "destination": "/index.html" }]
+		"rewrites": [
+			{
+				"source": "/api/**",
+				"function": "api"
+			},
+			{
+				"source": "**",
+				"destination": "/index.html"
+			}
+		]
+	},
+	"functions": {
+		"source": "functions"
 	}
 }

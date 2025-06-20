@@ -1,0 +1,668 @@
+// import https from "https";
+// import fs from "fs";
+import express from "express";
+import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+import admin from "firebase-admin";
+import { onRequest } from "firebase-functions/v2/https";
+// import serviceAccount from "./serviceAccountKey.json" with { type: "json" };
+// _
+// import _ from "lodash";
+dotenv.config();
+
+admin.initializeApp();
+
+// export const admin = firebaseAdmin.initializeApp({
+// 	credential: firebaseAdmin.credential.cert({
+// 		projectId: process.env.FIREBASE_PROJECT_ID,
+// 		private_key: JSON.parse(process.env.FIREBASE_PRIVATE_KEY).privateKey,
+// 		client_email: process.env.FIREBASE_CLIENT_EMAIL,
+// 	}),
+// });
+import cors from "cors";
+import cloneDeep from "lodash/cloneDeep.js";
+// import { getDoc } from "firebase";
+
+// const privateKey = fs.readFileSync("decrypted-private-key.pem", "utf8");
+// const certificate = fs.readFileSync("certificate.pem", "utf8");
+// if (!privateKey || !certificate) {
+// 	throw new Error("SSL certificate or private key not found.");
+// }
+// const credentials = { key: privateKey, cert: certificate };
+function getRef(firestore, ...pathParts) {
+	let ref = firestore;
+
+	for (let i = 0; i < pathParts.length; i++) {
+		ref =
+			i % 2 === 0 ? ref.collection(pathParts[i]) : ref.doc(pathParts[i]);
+	}
+	return ref;
+
+	return ref;
+}
+
+function uto0(x) {
+	if (x == null) {
+		return 0;
+	}
+	return x;
+}
+
+const app = express();
+// app.use(express.json());
+// app.use(cookieParser());
+// app.use((req, res, next) => {
+// 	res.setHeader(
+// 		"Content-Security-Policy",
+// 		"default-src 'none'; connect-src 'self' https://crop-trade-sim.physictype.dev;",
+// 	); // Allow connections to the backend API
+// 	next();
+// });
+// app.use(
+// 	cors({
+// 		origin: "https://crop-trade-sim.physictype.dev", // exact frontend origin here
+// 		credentials: true, // allow cookies/auth credentials
+// 	}),
+// );
+
+// const SESSION_COOKIE_NAME = "session";
+
+// let firestore = admin.firestore();
+
+// app.post("/sessionLogin", async (req, res) => {
+// 	const idToken = req.body.idToken;
+
+// 	try {
+// 		const decodedToken = await admin.auth().verifyIdToken(idToken);
+
+// 		// Optionally: create a custom session cookie (longer-lived)
+// 		const expiresIn = 60 * 60 * 24 * 14 * 1000; // 14 days
+// 		const sessionCookie = await admin
+// 			.auth()
+// 			.createSessionCookie(idToken, { expiresIn });
+
+// 		// Set cookie (HttpOnly, Secure, SameSite=Strict recommended)
+// 		res.cookie("session", sessionCookie, {
+// 			httpOnly: true,
+// 			secure: true, // only sent over HTTPS — disable for local dev if needed
+// 			// TODO: MAKE TRUE
+// 			sameSite: "none", // helps protect against CSRF
+// 			maxAge: expiresIn,
+// 		});
+
+// 		res.status(200).send("Session cookie set");
+// 	} catch (error) {
+// 		res.status(401).send("Unauthorized");
+// 	}
+// });
+
+// // 🔐 Middleware to protect routes
+// function authenticateSession(req, res, next) {
+// 	const sessionCookie = req.cookies[SESSION_COOKIE_NAME] || "";
+// 	if (req.user) {
+// 		res.status(400);
+// 		return;
+// 	}
+// 	console.log("test", sessionCookie);
+// 	admin
+// 		.auth()
+// 		.verifySessionCookie(sessionCookie, true)
+// 		.then((decodedClaims) => {
+// 			req.user = decodedClaims;
+// 			next();
+// 		})
+// 		.catch(() => res.status(401).send("Unauthorized"));
+// }
+// async function checkInGame(req, res, next) {
+// 	let playersRef = await getRef(
+// 		firestore,
+// 		"games",
+// 		req.body.gameId,
+// 		"players",
+// 	).get();
+
+// 	let players = playersRef.docs.map((doc) => doc.id);
+// 	if (players.includes(req.user.uid)) {
+// 		next();
+// 	} else {
+// 		return res.status(403).send("You are not in this game.");
+// 	}
+// }
+
+// function nestedIndex(obj, path) {
+// 	let curr = obj;
+// 	path.split(".").forEach((segment) => {
+// 		curr = curr[segment];
+// 	});
+// 	return curr;
+// }
+// function assignNestedIndex(obj, path, val) {
+// 	if (path.split(".").length == 1) {
+// 		obj[path] = val;
+// 		return obj;
+// 	}
+// 	let split = path.split(/\.(.*)/s);
+// 	let head = split[0];
+// 	let tail = split[1];
+// 	obj[head] = assignNestedIndex(obj[head], tail, val);
+// 	return obj;
+// }
+
+// function expandKeys(obj, path) {
+// 	if (path.split(".").length == 1) {
+// 		if (path == "*") {
+// 			return Object.keys(obj);
+// 		} else {
+// 			return path;
+// 		}
+// 	}
+// 	let split = path.split(/\.(.*)/s);
+// 	let head = split[0];
+// 	let tail = split[1];
+// 	let res = [];
+// 	if (head == "*") {
+// 		Object.keys(obj).forEach((key) => {
+// 			expandKeys(obj[key], tail).forEach((pathTail) => {
+// 				res.push(key + "." + pathTail);
+// 			});
+// 		});
+// 	} else {
+// 		expandKeys(obj[head], tail).forEach((pathTail) => {
+// 			res.push(head + "." + pathTail);
+// 		});
+// 	}
+// 	return res;
+// }
+
+// function evaluateUpgrade(data, upgrade, target) {
+// 	if (typeof upgrade == "undefined") {
+// 		return NaN;
+// 	}
+// 	if (typeof upgrade == "number") {
+// 		return upgrade;
+// 	}
+// 	if (upgrade == "this") {
+// 		return nestedIndex(data, target);
+// 	}
+// 	if (typeof upgrade == "string") {
+// 		return nestedIndex(data, upgrade);
+// 	}
+// 	let leftEval = evaluateUpgrade(data, upgrade.left, target);
+// 	let rightEval = evaluateUpgrade(data, upgrade.right, target);
+// 	switch (upgrade.operation) {
+// 		case "+":
+// 			return leftEval + rightEval;
+// 		case "-":
+// 			return leftEval - rightEval;
+// 		case "*":
+// 			return leftEval * rightEval;
+// 		case "/":
+// 			return leftEval / rightEval;
+// 		case "&":
+// 			return leftEval & rightEval;
+// 		case "|":
+// 			return leftEval | rightEval;
+// 		default:
+// 			return NaN;
+// 	}
+// }
+// function applyUpgradeBundles(_player, _data) {
+// 	let data = cloneDeep(_data);
+// 	data.player = cloneDeep(_player);
+// 	_player.upgradeBundles.forEach((upgradeBundle) => {
+// 		upgradeBundle.upgrades.forEach((upgrade) => {
+// 			let _data = cloneDeep(data);
+// 			expandKeys(_data, upgrade.target).forEach((key) => {
+// 				assignNestedIndex(
+// 					data,
+// 					key,
+// 					evaluateUpgrade(_data, upgrade, key),
+// 				);
+// 			});
+// 		});
+// 	});
+// 	return data.player;
+// }
+
+// // TODO: add checks so no injects especially for NaNs
+// // TODO: add middleware to verify user
+// // TODO: revert to using authenticateSession + other stuff
+// let admins = ["26SFR8BnWmUdbsDgAAbD6RFBlew1"];
+
+// app.get("/authenticated", async (req, res) => {
+// 	const sessionCookie = req.cookies[SESSION_COOKIE_NAME] || "";
+// 	admin
+// 		.auth()
+// 		.verifySessionCookie(sessionCookie, true)
+// 		.then((decodedClaims) => {
+// 			res.status(200).send("Authorized");
+// 		})
+// 		.catch(() => res.status(401).send("Unauthorized"));
+// });
+// app.post("/createGame", authenticateSession, async (req, res) => {
+// 	if (admins.includes(req.user.uid)) {
+// 		// TODO: remove || true
+// 		let gameData = {
+// 			availableCrops: req.body.availableCrops,
+// 			currentRound: 0,
+// 			numRounds: req.body.numRounds,
+// 			plantingTime: req.body.plantingTime,
+// 			offeringTime: req.body.offeringTime,
+// 			tradingTime: req.body.tradingTime,
+// 			plotWidth: req.body.plotWidth,
+// 			plotHeight: req.body.plotHeight,
+// 			initialMoney: req.body.initialMoney,
+// 			useUpgrades: [], // req.body.useUpgrades
+// 			roundSection: "Planting",
+// 			season: 0,
+// 		};
+// 		// must add checks, but for now its fine
+// 		async function generateGameID() {
+// 			// maybe change this function?
+// 			let currentIds = await getRef(firestore, "games")
+// 				.get()
+// 				.then((snapshot) => snapshot.docs.map((doc) => doc.id));
+// 			function stringDigit() {
+// 				return "0123456789"[Math.floor(Math.random() * 10)];
+// 			}
+// 			while (true) {
+// 				let id = "";
+// 				for (let i = 0; i < 10; i++) {
+// 					id += stringDigit();
+// 				}
+// 				if (!currentIds.includes(id)) {
+// 					return id;
+// 				}
+// 			}
+// 		}
+// 		let id = await generateGameID();
+// 		await getRef(firestore, "games", id).set(gameData);
+// 		return res.status(200).send(id);
+// 	} else {
+// 		return res.status(401).send("Unauthorized");
+// 	}
+// });
+// app.post("/joinGame", authenticateSession, async (req, res) => {
+// 	try {
+// 		await firestore.runTransaction(async (transaction) => {
+// 			let gameDataDoc = getRef(firestore, "games", req.body.gameId);
+// 			let playerRef = getRef(
+// 				firestore,
+// 				"games",
+// 				req.body.gameId,
+// 				"players",
+// 				req.user.uid,
+// 			);
+// 			let playersRef = getRef(
+// 				firestore,
+// 				"games",
+// 				req.body.gameId,
+// 				"players",
+// 			);
+// 			let [gameDataSnapshot, playersSnapshot] = await Promise.all([
+// 				transaction.get(gameDataDoc),
+// 				transaction.get(playersRef),
+// 			]);
+// 			let gameData = gameDataSnapshot.data();
+// 			if (gameData.currentRound != 0) {
+// 				throw new Error("Game already started.");
+// 			}
+// 			let players = playersSnapshot.docs.map((doc) => doc.id);
+// 			if (players.includes(req.user.uid)) {
+// 				throw new Error("You have already joined the game.");
+// 			}
+// 			let efficiencies = {};
+// 			Object.keys(gameData.availableCrops).forEach((key) => {
+// 				let crop = gameData.availableCrops[key];
+// 				efficiencies[key] =
+// 					Math.floor(
+// 						Math.random() *
+// 							(crop.efficiencyMax - crop.efficiencyMin + 1),
+// 					) + crop.efficiencyMin;
+// 			});
+// 			await transaction.set(playerRef, {
+// 				crops: {},
+// 				money: gameData.initialMoney,
+// 				plot: {},
+// 				seeds: {},
+// 				nickname: req.body.nickname || req.user.uid,
+// 				offers: {},
+// 				cropEfficiencies: efficiencies,
+// 				upgradeBundles: [],
+// 			});
+// 		});
+// 		return res.status(200).send("Game joined.");
+// 	} catch (e) {
+// 		return res.status(409).send(e.message || "Conflict. Please try again.");
+// 	}
+// });
+// // TODO: FIX THIS FUNCTION BC ITS RLY JANKY
+// async function nextSeason(gameDataDoc, season, gameId) {
+// 	await firestore.runTransaction(async (transaction) => {
+// 		let [gameDataSnapshot, players] = await Promise.all([
+// 			transaction.get(gameDataDoc),
+// 			transaction.get(getRef(firestore, "games", gameId, "players")),
+// 		]);
+// 		let gameData = gameDataSnapshot.data();
+// 		players.forEach(async (doc) => {
+// 			let player = doc.data();
+// 			let upgradedPlayer = applyUpgradeBundles(player, gameData);
+// 			Object.keys(player.plot).forEach((idx) => {
+// 				if (player.plot[idx].type != "") {
+// 					player.plot[idx].stage++;
+// 					if (
+// 						player.plot[idx].stage >=
+// 							gameData.availableCrops[player.plot[idx].type]
+// 								.minSeasons &&
+// 						gameData.availableCrops[player.plot[idx].type]
+// 							.seasonsMap &
+// 							(1 << gameData.season > 0)
+// 					) {
+// 						if (player.plot[idx].type in player.crops) {
+// 							player.crops[player.plot[idx].type] +=
+// 								upgradedPlayer.cropEfficiencies[
+// 									player.plot[idx].type
+// 								];
+// 						} else {
+// 							player.crops[player.plot[idx].type] =
+// 								upgradedPlayer.cropEfficiencies[
+// 									player.plot[idx].type
+// 								];
+// 						}
+// 						delete player.plot[idx];
+// 					}
+// 				}
+// 			});
+// 			transaction.update(
+// 				getRef(firestore, "games", gameId, "players", doc.id),
+// 				player,
+// 			);
+// 		});
+// 		transaction.update(gameDataDoc, { season: (season + 1) % 4 });
+// 	});
+// }
+// async function roundLoop(gameDataDoc, gameId) {
+// 	var gameData = (await gameDataDoc.get()).data();
+// 	if (gameData.currentRound >= gameData.numRounds) {
+// 		return;
+// 	}
+// 	if (gameData.currentRound == 0) {
+// 		var currEndTimestamp = Date.now() + gameData.plantingTime * 1000;
+// 	} else {
+// 		var currEndTimestamp =
+// 			gameData.endTimestamp + gameData.plantingTime * 1000;
+// 	}
+
+// 	gameDataDoc.update({
+// 		currentRound: gameData.currentRound + 1,
+// 		endTimestamp: currEndTimestamp,
+// 	});
+// 	setTimeout(async function () {
+// 		nextSeason(gameDataDoc, gameData.season, gameId);
+// 		currEndTimestamp += gameData.offeringTime * 1000;
+// 		gameDataDoc.update({
+// 			roundSection: "Offering",
+// 			endTimestamp: currEndTimestamp,
+// 		});
+// 		setTimeout(async function () {
+// 			currEndTimestamp += gameData.tradingTime * 1000;
+// 			gameDataDoc.update({
+// 				roundSection: "Trading",
+// 				endTimestamp: currEndTimestamp,
+// 			});
+// 			setTimeout(async function () {
+// 				gameDataDoc.update({ roundSection: "Planting" });
+// 				roundLoop(gameDataDoc, gameId);
+// 			}, currEndTimestamp - Date.now());
+// 		}, currEndTimestamp - Date.now());
+// 	}, currEndTimestamp - Date.now());
+// }
+// app.post("/startGame", authenticateSession, async (req, res) => {
+// 	if (admins.includes(req.user.uid)) {
+// 		let gameDataDoc = await getRef(firestore, "games", req.body.gameId);
+// 		let gameData = (await gameDataDoc.get()).data();
+// 		if (gameData.currentRound > 0) {
+// 			return res.status(409).send("Game already started.");
+// 		} else {
+// 			roundLoop(gameDataDoc, req.body.gameId);
+// 			return res.status(200).send("Game started.");
+// 		}
+// 	} else {
+// 		return res.status(401).send("Unauthorized");
+// 	}
+// });
+// app.post("/offerCrop", authenticateSession, checkInGame, async (req, res) => {
+// 	try {
+// 		await firestore.runTransaction(async (transaction) => {
+// 			let gameDataDoc = getRef(firestore, "games", req.body.gameId);
+// 			let playerDataDoc = getRef(
+// 				firestore,
+// 				"games",
+// 				req.body.gameId.toString(),
+// 				"players",
+// 				req.user.uid.toString(),
+// 			);
+// 			let [gameDataSnapshot, playerDataSnapshot] = await Promise.all([
+// 				transaction.get(gameDataDoc),
+// 				transaction.get(playerDataDoc),
+// 			]);
+// 			let gameData = gameDataSnapshot.data();
+// 			if (gameData.currentRound == 0) {
+// 				throw new Error("The game has not started yet.");
+// 			}
+// 			if (gameData.currentRound > gameData.numRounds) {
+// 				throw new Error("The game has ended.");
+// 			}
+// 			if (gameData.roundSection != "Offering") {
+// 				throw new Error(
+// 					"You may only do this during the offering phase.",
+// 				);
+// 			}
+// 			let playerData = playerDataSnapshot.data();
+// 			playerData.offers[req.body.crop] = {
+// 				num: parseInt(req.body.num) || 0,
+// 				pricePer: parseInt(req.body.price) || 0,
+// 			};
+// 			if (
+// 				!(
+// 					playerData.offers[req.body.crop].num <=
+// 					playerData.crops[req.body.crop]
+// 				)
+// 			) {
+// 				throw new Error(
+// 					"You are trying to offer more crops than you have.",
+// 				);
+// 			}
+// 			playerDataDoc.update(playerData);
+// 		});
+// 		return res.status(200).send("Crop offered.");
+// 	} catch (e) {
+// 		return res.status(409).send(e.message || "Conflict. Please try again.");
+// 	}
+// });
+// app.post(
+// 	"/tradeFromOffer",
+// 	authenticateSession,
+// 	checkInGame,
+// 	async (req, res) => {
+// 		try {
+// 			await firestore.runTransaction(async (transaction) => {
+// 				req.body.num = parseInt(req.body.num) || 0;
+// 				if (req.body.num <= 0) {
+// 					throw new Error("Invalid number of crops to trade.");
+// 				}
+// 				let gameDataDoc = getRef(firestore, "games", req.body.gameId);
+// 				let playerDataDoc = await getRef(
+// 					firestore,
+// 					"games",
+// 					req.body.gameId.toString(),
+// 					"players",
+// 					req.user.uid.toString(),
+// 				);
+// 				let otherDataDoc = getRef(
+// 					firestore,
+// 					"games",
+// 					req.body.gameId.toString(),
+// 					"players",
+// 					req.body.targetId.toString(),
+// 				);
+// 				let [gameDataSnapshot, playerDataSnapshot, otherDataSnapshot] =
+// 					await Promise.all([
+// 						transaction.get(gameDataDoc),
+// 						transaction.get(playerDataDoc),
+// 						transaction.get(otherDataDoc),
+// 					]);
+// 				let gameData = gameDataSnapshot.data();
+// 				if (gameData.currentRound > gameData.numRounds) {
+// 					throw new Error("The game has ended.");
+// 				}
+// 				if (gameData.roundSection != "Trading") {
+// 					throw new Error(
+// 						"You may only do this during the trading phase.",
+// 					);
+// 				}
+// 				if (req.user.uid == req.body.targetId) {
+// 					throw new Error("You cannot trade with yourself."); // ?
+// 				}
+// 				let playerData = playerDataSnapshot.data();
+// 				let otherData = otherDataSnapshot.data();
+// 				if (
+// 					playerData.money <
+// 					req.body.num * otherData.offers[req.body.type].pricePer
+// 				) {
+// 					throw new Error("You do not have enough money.");
+// 				}
+// 				if (req.body.num > otherData.offers[req.body.type].num) {
+// 					throw new Error(
+// 						"That is more than the other player is offering.",
+// 					);
+// 				}
+// 				transaction.update(playerDataDoc, {
+// 					money:
+// 						playerData.money -
+// 						req.body.num * otherData.offers[req.body.type].pricePer,
+// 					[`crops.${req.body.type}`]:
+// 						uto0(playerData.crops[req.body.type]) + req.body.num,
+// 				});
+// 				transaction.update(otherDataDoc, {
+// 					money:
+// 						otherData.money +
+// 						req.body.num * otherData.offers[req.body.type].pricePer,
+// 					[`crops.${req.body.type}`]:
+// 						otherData.crops[req.body.type] - req.body.num,
+// 					[`offers.${req.body.type}.num`]:
+// 						otherData.offers[req.body.type].num - req.body.num,
+// 				});
+// 			});
+// 			return res.status(200).send("Trade completed.");
+// 		} catch (e) {
+// 			return res
+// 				.status(409)
+// 				.send(e.message || "Conflict. Please try again.");
+// 		}
+// 	},
+// );
+// app.post("/plantSeed", authenticateSession, checkInGame, async (req, res) => {
+// 	// authenticateSession, checkInGame, TODO: YOU BETTER REMEMBER TO ADD THIS BACK
+// 	try {
+// 		await firestore.runTransaction(async (transaction) => {
+// 			let gameDataDoc = getRef(firestore, "games", req.body.gameId);
+// 			let playerDataDoc = getRef(
+// 				firestore,
+// 				"games",
+// 				req.body.gameId.toString(),
+// 				"players",
+// 				req.user.uid.toString(),
+// 			);
+// 			let [gameDataSnap, playerDataSnap] = await Promise.all([
+// 				transaction.get(gameDataDoc),
+// 				transaction.get(playerDataDoc),
+// 			]);
+
+// 			let gameData = gameDataSnap.data();
+// 			let playerData = playerDataSnap.data();
+// 			if (gameData.currentRound == 0) {
+// 				throw new Error("The game has not started yet.");
+// 			}
+// 			if (gameData.currentRound > gameData.numRounds) {
+// 				throw new Error("The game has ended.");
+// 			}
+// 			if (gameData.roundSection != "Planting") {
+// 				throw new Error(
+// 					"You may only do this during the planting phase.",
+// 				);
+// 			}
+
+// 			if (
+// 				!(req.body.seed in playerData.seeds) ||
+// 				playerData.seeds[req.body.seed] < 1
+// 			) {
+// 				throw new Error("Insufficient Seeds.");
+// 			}
+// 			if (!Object.keys(gameData.availableCrops).includes(req.body.seed)) {
+// 				throw new Error("That crop isn't in play.");
+// 			}
+// 			// if (req.body.idx < 0 || req.body.idx >= playerData.plot.length) {
+// 			// 	throw new Error("Planting out of range.");
+// 			// }
+// 			transaction.update(playerDataDoc, {
+// 				[`seeds.${req.body.seed}`]: playerData.seeds[req.body.seed] - 1,
+// 				[`plot.${req.body.idx}.stage`]: 0,
+// 				[`plot.${req.body.idx}.type`]: req.body.seed,
+// 			});
+// 		});
+// 		return res.status(200).send("Seed planted.");
+// 	} catch (e) {
+// 		return res.status(409).send(e.message || "Conflict. Please try again.");
+// 	}
+// });
+
+// app.post("/buySeed", authenticateSession, checkInGame, async (req, res) => {
+// 	try {
+// 		await firestore.runTransaction(async (transaction) => {
+// 			let gameDataDoc = getRef(firestore, "games", req.body.gameId);
+// 			let playerDataDoc = getRef(
+// 				firestore,
+// 				"games",
+// 				req.body.gameId.toString(),
+// 				"players",
+// 				req.user.uid.toString(),
+// 			);
+// 			let [gameDataSnapshot, playerDataSnapshot] = await Promise.all([
+// 				transaction.get(gameDataDoc),
+// 				transaction.get(playerDataDoc),
+// 			]);
+// 			let gameData = gameDataSnapshot.data();
+// 			if (gameData.currentRound == 0) {
+// 				throw new Error("The game has not started yet.");
+// 			}
+// 			let playerData = playerDataSnapshot.data();
+// 			if (gameData.currentRound > gameData.numRounds) {
+// 				throw new Error("The game has ended.");
+// 			}
+// 			if (gameData.roundSection != "Planting") {
+// 				throw new Error(
+// 					"You may only do this during the planting phase.",
+// 				);
+// 			}
+// 			let totalCost = Math.floor(
+// 				gameData.availableCrops[req.body.seed].basePrice *
+// 					Math.pow(req.body.count, 0.9),
+// 			);
+// 			if (totalCost > playerData.money) {
+// 				throw new Error("Insufficient Currency");
+// 			}
+
+// 			transaction.update(playerDataDoc, {
+// 				money: playerData.money - totalCost,
+// 				[`seeds.${req.body.seed}`]:
+// 					uto0(playerData.seeds[req.body.seed]) + req.body.count,
+// 			});
+// 		});
+// 		return res.status(200).send("Seed bought.");
+// 	} catch (e) {
+// 		return res.status(409).send(e.message || "Conflict. Please try again.");
+// 	}
+// });
+
+export const api = onRequest(app);
