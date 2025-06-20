@@ -18,7 +18,8 @@ function reloadDialog() {
 	dialogElement.innerText = dialog.msg;
 }
 async function loadRoute() {
-	const path = location.pathname.substring(15);
+	const path = location.pathname;
+	console.log(path);
 	var route;
 	var args = {};
 	args["playerId"] = window.localStorage.getItem("userId") || null;
@@ -54,17 +55,17 @@ fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/authenticated", {
 }).then((value) => {
 	if (value.ok) {
 		if (
-			location.pathname == "/crop-trade-sim/login" ||
-			location.pathname == "/crop-trade-sim/finishLogin"
+			location.pathname == "/login" ||
+			location.pathname == "/finishLogin"
 		) {
-			window.location.replace("/crop-trade-sim/");
+			window.location.replace("/");
 		}
 	} else {
 		if (
-			location.pathname != "/crop-trade-sim/login" &&
-			location.pathname != "/crop-trade-sim/finishLogin"
+			location.pathname != "/login" &&
+			location.pathname != "/finishLogin"
 		) {
-			window.location.replace("/crop-trade-sim/login");
+			window.location.replace("/login");
 		}
 	}
 });

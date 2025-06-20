@@ -25,6 +25,6 @@ export async function renderElement(container, args) {
 			credentials: "include",
 		},
 	);
-	window.location.replace("/crop-trade-sim/");
+	window.location.replace("/");
 	window.localStorage.setItem("userId", result.user.uid);
 }
