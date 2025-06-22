@@ -46,13 +46,14 @@ window.sendInfoDialog = (type, msg) => {
 
 window.addEventListener("hashchange", loadRoute);
 window.addEventListener("load", loadRoute);
-fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/authenticated", {
+fetch("/api/authenticated", {
 	method: "GET",
 	credentials: "include",
 	headers: {
 		"Content-type": "application/json; charset=UTF-8",
 	},
 }).then((value) => {
+	console.log(value);
 	if (value.ok) {
 		if (
 			location.pathname == "/login" ||
