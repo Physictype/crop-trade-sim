@@ -35,7 +35,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("gameId").innerText = args["gameId"];
 	document.getElementById("startButton").addEventListener("click", (e) => {
-		fetch("/api/startGame", {
+		fetch("https://api.crop-trade-sim.physictype.dev/startGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({

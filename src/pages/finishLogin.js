@@ -14,7 +14,7 @@ export async function renderElement(container, args) {
 	console.log("loading idToken");
 	const idToken = await result.user.getIdToken(true);
 	console.log("idToken loaded, fetching sessionLogin");
-	await fetch("/api/sessionLogin", {
+	await fetch("https://api.crop-trade-sim.physictype.dev/sessionLogin", {
 		method: "POST",
 		headers: {
 			"Content-Type": "application/json",

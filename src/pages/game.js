@@ -223,7 +223,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 			if (totalCost > playerData.money) {
 				return;
 			}
-			fetch("/api/tradeFromOffer", {
+			fetch("https://api.crop-trade-sim.physictype.dev/tradeFromOffer", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -502,7 +502,7 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[1].value) < 0) {
 				offeringContainer.children[1].value = 0;
 			}
-			fetch("/api/offerCrop", {
+			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -528,7 +528,7 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[2].value) < 0) {
 				offeringContainer.children[2].value = 0;
 			}
-			fetch("/api/offerCrop", {
+			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -616,7 +616,7 @@ export async function renderElement(container, args) {
 			buyFields.children[0].value = 0;
 			buyFields.children[1].children[0].innerText = 0;
 			buyFields.children[2].children[0].innerText = 0;
-			fetch("/api/buySeed", {
+			fetch("https://api.crop-trade-sim.physictype.dev/buySeed", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -695,7 +695,7 @@ export async function renderElement(container, args) {
 				return;
 			}
 			if (playerData.seeds[selectedSeed] > 0) {
-				fetch("/api/plantSeed", {
+				fetch("https://api.crop-trade-sim.physictype.dev/plantSeed", {
 					method: "POST",
 					credentials: "include",
 					body: JSON.stringify({

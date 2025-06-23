@@ -44,7 +44,7 @@ export async function renderElement(container, args) {
 				<form class="scrollable flex flex-col" id="newGameForm">
 					<h3 class="text-xl">Timing</h3>
 					<label>Number of Rounds: </label>
-					<input type="number" id="numRounds" value="10" />
+					<input type="number" id="numRounds" value="4" />
 					<label>Planting duration (seconds): </label>
 					<input type="number" id="plantingTime" value="60" />
 					<label>Offering duration (seconds): </label>
@@ -119,7 +119,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("joinButton").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("/api/joinGame", {
+		fetch("https://api.crop-trade-sim.physictype.dev/joinGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({
@@ -326,7 +326,7 @@ export async function renderElement(container, args) {
 	cropTypeSelector.value = "";
 	document.getElementById("submitNewGame").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("/api/createGame", {
+		fetch("https://api.crop-trade-sim.physictype.dev/createGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify(currentRequest),
@@ -335,6 +335,7 @@ export async function renderElement(container, args) {
 			},
 		}).then(async (value) => {
 			if (value.ok) {
+				// console.log(value.text());
 				window.location.pathname = "/host/" + (await value.text());
 			} else {
 				console.error("Failed to create game");

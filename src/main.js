@@ -46,7 +46,7 @@ window.sendInfoDialog = (type, msg) => {
 
 window.addEventListener("hashchange", loadRoute);
 window.addEventListener("load", loadRoute);
-fetch("/api/authenticated", {
+fetch("https://api.crop-trade-sim.physictype.dev/authenticated", {
 	method: "GET",
 	credentials: "include",
 	headers: {
