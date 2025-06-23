@@ -35,7 +35,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("gameId").innerText = args["gameId"];
 	document.getElementById("startButton").addEventListener("click", (e) => {
-		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/startGame", {
+		fetch("/api/startGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({

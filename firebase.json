@@ -14,6 +14,11 @@
 		]
 	},
 	"functions": {
-		"source": "functions"
+		"source": "functions",
+		"requirements": {
+			"cpu": 1,
+			"minInstances": 0,
+			"labels": { "tier": "latency-critical" }
+		}
 	}
 }

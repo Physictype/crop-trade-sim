@@ -59,14 +59,9 @@ app.use(cookieParser());
 // 	next();
 // });
 
-const SESSION_COOKIE_NAME = "session";
+const SESSION_COOKIE_NAME = "__session";
 
 let firestore = admin.firestore();
-
-app.get("/api/debug-cookies", (req, res) => {
-	console.log("🔍 Incoming cookies:", req.cookies);
-	res.json(req.cookies);
-});
 
 app.post("/api/sessionLogin", async (req, res) => {
 	const idToken = req.body.idToken;
@@ -80,13 +75,14 @@ app.post("/api/sessionLogin", async (req, res) => {
 			.auth()
 			.createSessionCookie(idToken, { expiresIn });
 
+		res.setHeader("Cache-Control", "private");
 		// Set cookie (HttpOnly, Secure, SameSite=Strict recommended)
-		res.cookie("session", sessionCookie, {
-			httpOnly: false,
-			secure: false, // only sent over HTTPS — disable for local dev if needed
+		res.cookie(SESSION_COOKIE_NAME, sessionCookie, {
+			httpOnly: true,
+			secure: true, // only sent over HTTPS — disable for local dev if needed
 			// TODO: MAKE TRUE
 			path: "/",
-			sameSite: "Lax", // helps protect against CSRF
+			sameSite: "lax", // helps protect against CSRF
 			maxAge: expiresIn,
 		});
 
@@ -403,20 +399,20 @@ async function roundLoop(gameDataDoc, gameId) {
 		currentRound: gameData.currentRound + 1,
 		endTimestamp: currEndTimestamp,
 	});
-	setTimeout(async function () {
+	setTimeout(function () {
 		nextSeason(gameDataDoc, gameData.season, gameId);
 		currEndTimestamp += gameData.offeringTime * 1000;
 		gameDataDoc.update({
 			roundSection: "Offering",
 			endTimestamp: currEndTimestamp,
 		});
-		setTimeout(async function () {
+		setTimeout(function () {
 			currEndTimestamp += gameData.tradingTime * 1000;
 			gameDataDoc.update({
 				roundSection: "Trading",
 				endTimestamp: currEndTimestamp,
 			});
-			setTimeout(async function () {
+			setTimeout(function () {
 				gameDataDoc.update({ roundSection: "Planting" });
 				roundLoop(gameDataDoc, gameId);
 			}, currEndTimestamp - Date.now());

@@ -223,27 +223,25 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 			if (totalCost > playerData.money) {
 				return;
 			}
-			fetch(
-				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/tradeFromOffer",
-				{
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: gameId,
-						targetId: playerId,
-						type: crop,
-						num: amount,
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
-					},
+			fetch("/api/tradeFromOffer", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: gameId,
+					targetId: playerId,
+					type: crop,
+					num: amount,
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
 				},
-			);
+			});
 		},
 	);
 }
 
 export async function renderElement(container, args) {
+	console.log("HI??");
 	const htmlElement = html`<div class="pointer-none select-none">
 		<div class="flex w-full">
 			<div class="flex-1/2">
@@ -504,24 +502,19 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[1].value) < 0) {
 				offeringContainer.children[1].value = 0;
 			}
-			fetch(
-				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/offerCrop",
-				{
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: args["gameId"],
-						crop: crop,
-						num: parseInt(offeringContainer.children[1].value) || 0,
-						price:
-							parseFloat(offeringContainer.children[2].value) ||
-							0,
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
-					},
+			fetch("/api/offerCrop", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+					crop: crop,
+					num: parseInt(offeringContainer.children[1].value) || 0,
+					price: parseFloat(offeringContainer.children[2].value) || 0,
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
 				},
-			);
+			});
 		});
 		offeringContainer.children[2].addEventListener("change", (e) => {
 			if (
@@ -535,24 +528,19 @@ export async function renderElement(container, args) {
 			if (parseInt(offeringContainer.children[2].value) < 0) {
 				offeringContainer.children[2].value = 0;
 			}
-			fetch(
-				"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/offerCrop",
-				{
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: args["gameId"],
-						crop: crop,
-						num: parseInt(offeringContainer.children[1].value) || 0,
-						price:
-							parseFloat(offeringContainer.children[2].value) ||
-							0,
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
-					},
+			fetch("/api/offerCrop", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+					crop: crop,
+					num: parseInt(offeringContainer.children[1].value) || 0,
+					price: parseFloat(offeringContainer.children[2].value) || 0,
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
 				},
-			);
+			});
 		});
 		document.getElementById("offers").appendChild(offeringContainer);
 
@@ -628,7 +616,7 @@ export async function renderElement(container, args) {
 			buyFields.children[0].value = 0;
 			buyFields.children[1].children[0].innerText = 0;
 			buyFields.children[2].children[0].innerText = 0;
-			fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/buySeed", {
+			fetch("/api/buySeed", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
@@ -672,6 +660,7 @@ export async function renderElement(container, args) {
 				return true;
 			},
 			deleteProperty(target, property) {
+				console.log("Deleting property", property);
 				plot.children[property].style.backgroundImage = "";
 				delete target[property];
 				return true;
@@ -706,21 +695,18 @@ export async function renderElement(container, args) {
 				return;
 			}
 			if (playerData.seeds[selectedSeed] > 0) {
-				fetch(
-					"https://crop-trade-sim-7a47a59e19f1.herokuapp.com/plantSeed",
-					{
-						method: "POST",
-						credentials: "include",
-						body: JSON.stringify({
-							gameId: args["gameId"],
-							seed: selectedSeed,
-							idx: i,
-						}),
-						headers: {
-							"Content-type": "application/json; charset=UTF-8",
-						},
+				fetch("/api/plantSeed", {
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						seed: selectedSeed,
+						idx: i,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
 					},
-				);
+				});
 				playerData.plot[i] = { type: selectedSeed, stage: 0 };
 				playerData.seeds[selectedSeed]--;
 			}
@@ -785,9 +771,7 @@ export async function renderElement(container, args) {
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
 		if (timer.innerText == "0:00" || data.roundSection == "Trading") {
-			if (timer.innerText == "0:00") {
-				waitingPlayerUpdate = true;
-			}
+			waitingPlayerUpdate = true;
 			gameDocData = data;
 			document.getElementById("season").innerText = [
 				"Spring",
@@ -841,6 +825,7 @@ export async function renderElement(container, args) {
 			});
 			Object.keys(playerData.plot).forEach((key) => {
 				if (!Object.keys(data.plot).includes(key)) {
+					console.log("DELETE PLOT", key);
 					delete playerData.plot[key];
 				}
 			});

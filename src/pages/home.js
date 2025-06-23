@@ -119,7 +119,7 @@ export async function renderElement(container, args) {
 	render(htmlElement, container);
 	document.getElementById("joinButton").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/joinGame", {
+		fetch("/api/joinGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify({
@@ -326,7 +326,7 @@ export async function renderElement(container, args) {
 	cropTypeSelector.value = "";
 	document.getElementById("submitNewGame").addEventListener("click", (e) => {
 		e.preventDefault();
-		fetch("https://crop-trade-sim-7a47a59e19f1.herokuapp.com/createGame", {
+		fetch("/api/createGame", {
 			method: "POST",
 			credentials: "include",
 			body: JSON.stringify(currentRequest),
