@@ -19,17 +19,8 @@ function uto0(x) {
 
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
-		<div>
-			<form>
-				<label>Game ID</label>
-				<input type="text" id="gameId" />
-				<br />
-				<label>Nickname: </label>
-				<input type="text" id="nickname" />
-				<br />
-				<button id="joinButton">Join Game</button>
-			</form>
-		</div>
+		<button id="joinButton">Join Game</button>
+		<br />
 		<button class="overlay-button" data-pointer="newGameOverlay">
 			Create Game
 		</button>
@@ -77,13 +68,13 @@ export async function renderElement(container, args) {
 						<option value=""></option></select
 					><br />
 					<div class="flex flex-col" id="cropProperties">
-						<label>Base price</label>
+						<label>Base price:</label>
 						<input type="number" id="basePrice" value="100" /><br />
-						<label>Utility of first crop</label>
+						<label>Utility of first crop:</label>
 						<input type="number" id="max" value="100" /><br />
-						<label>Minimum growing seasons</label>
+						<label>Minimum growing seasons:</label>
 						<input type="number" id="minSeasons" value="3" /><br />
-						<label>Harvestable seasons</label>
+						<label>Harvestable seasons:</label>
 						<div>
 							<input
 								type="checkbox"
@@ -107,9 +98,12 @@ export async function renderElement(container, args) {
 							/>
 						</div>
 					</div>
+					<br />
+					<h3 class="text-xl">Upgrades</h3>
+					<!-- <label>Use special upgrades: </label>
+					<input type="checkbox" id="useSpecialUpgrades" /> -->
 					<input type="submit" id="submitNewGame" value="Submit" />
 				</form>
-				<form class="gap-5"></form>
 			</div>
 		</div>
 	</div>`;
@@ -118,24 +112,7 @@ export async function renderElement(container, args) {
 	});
 	render(htmlElement, container);
 	document.getElementById("joinButton").addEventListener("click", (e) => {
-		e.preventDefault();
-		fetch("https://api.crop-trade-sim.physictype.dev/joinGame", {
-			method: "POST",
-			credentials: "include",
-			body: JSON.stringify({
-				gameId: document.getElementById("gameId").value,
-				nickname: document.getElementById("nickname").value,
-			}),
-			headers: {
-				"Content-type": "application/json; charset=UTF-8",
-			},
-		}).then((value) => {
-			if (value.ok || value.message !== "Game already started") {
-				window.location.pathname =
-					"/game/" + document.getElementById("gameId").value;
-			} else {
-			}
-		});
+		window.location.pathname = "/join";
 	});
 
 	document.querySelectorAll(".overlay-button").forEach((element) => {
@@ -153,13 +130,14 @@ export async function renderElement(container, args) {
 
 	let currentRequest = {
 		numRounds: 4,
-		plantingTime: 100,
-		offeringTime: 60,
-		tradingTime: 150,
+		plantingTime: 60,
+		offeringTime: 40,
+		tradingTime: 60,
 		initialMoney: 100000,
 		plotWidth: 6,
 		plotHeight: 6,
 		availableCrops: {},
+		specialUpgradesEnabled: false,
 	};
 
 	document.querySelectorAll("#newGameForm > input").forEach((el) => {
@@ -173,9 +151,8 @@ export async function renderElement(container, args) {
 			parseInt(e.target.value);
 	});
 	document.getElementById("max").addEventListener("change", (e) => {
-		currentRequest.availableCrops[cropTypeSelector.value].max = parseInt(
-			e.target.value,
-		);
+		currentRequest.availableCrops[cropTypeSelector.value].maxScored =
+			parseInt(e.target.value);
 	});
 	document.getElementById("minSeasons").addEventListener("change", (e) => {
 		currentRequest.availableCrops[cropTypeSelector.value].minSeasons =
@@ -247,7 +224,7 @@ export async function renderElement(container, args) {
 		cropProperties.children[1].value =
 			currentRequest.availableCrops[cropTypeSelector.value].basePrice;
 		cropProperties.children[4].value =
-			currentRequest.availableCrops[cropTypeSelector.value].max;
+			currentRequest.availableCrops[cropTypeSelector.value].maxScored;
 		cropProperties.children[7].value =
 			currentRequest.availableCrops[cropTypeSelector.value].minSeasons;
 		cropProperties.children[10].children[0].checked =
@@ -293,7 +270,7 @@ export async function renderElement(container, args) {
 				selectedCropsFlags[doc.id] = true;
 				currentRequest.availableCrops[doc.id] = {
 					basePrice: crop.defaultPrice,
-					max: crop.defaultMax,
+					maxScored: crop.defaultMaxScored,
 					minSeasons: crop.defaultMinSeasons,
 					seasonsMap: crop.defaultSeasonsMap,
 					efficiencyMin: crop.defaultEfficiencyMin,
@@ -324,6 +301,11 @@ export async function renderElement(container, args) {
 		});
 	});
 	cropTypeSelector.value = "";
+	document
+		.getElementById("useSpecialUpgrades")
+		.addEventListener("change", (e) => {
+			currentRequest.specialUpgradesEnabled = e.target.checked;
+		});
 	document.getElementById("submitNewGame").addEventListener("click", (e) => {
 		e.preventDefault();
 		fetch("https://api.crop-trade-sim.physictype.dev/createGame", {
@@ -335,7 +317,6 @@ export async function renderElement(container, args) {
 			},
 		}).then(async (value) => {
 			if (value.ok) {
-				// console.log(value.text());
 				window.location.pathname = "/host/" + (await value.text());
 			} else {
 				console.error("Failed to create game");

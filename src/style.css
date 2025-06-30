@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+/* button {
+	@apply rounded-xl border-2 p-1;
+} */
+
+.hide-nums::-webkit-outer-spin-button,
+.hide-nums::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+/* Firefox */
+.hide-nums[type="number"] {
+	-moz-appearance: textfield;
+}
+
+.tooltip-opaque {
+	animation: tt-op-anim 0.5s forwards;
+}
+.tooltip-transparent {
+	animation: tt-tr-anim 0.5s forwards;
+}
+@keyframes tt-op-anim {
+	0% {
+		opacity: 70%;
+	}
+	100% {
+		opacity: 100%;
+	}
+}
+@keyframes tt-tr-anim {
+	0% {
+		opacity: 100%;
+	}
+	100% {
+		opacity: 70%;
+	}
+}

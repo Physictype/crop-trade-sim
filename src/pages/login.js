@@ -16,11 +16,16 @@ export function renderElement(container, args) {
 			>
 				Send Link
 			</button>
+			<p id="confirmation" class="hidden">
+				A link has been sent to your email address. Make sure to check
+				your spam folder in case it was blocked by the email server.
+			</p>
 		</div>
 	`;
 	render(htmlElement, container);
 
 	document.getElementById("sendLink").addEventListener("click", function () {
+		document.getElementById("confirmation").classList.add("hidden");
 		// fetch("https://localhost:3000/buySeed", {
 		// 	method: "POST",
 		//     credentials: 'include',
@@ -57,7 +62,9 @@ export function renderElement(container, args) {
 
 		sendSignInLinkToEmail(firebaseAuth, email, actionCodeSettings)
 			.then(() => {
-				console.log("yay!");
+				document
+					.getElementById("confirmation")
+					.classList.remove("hidden");
 				// The link was successfully sent. Inform the user.
 				// Save the email locally so you don't need to ask the user for it again
 				// if they open the link on the same device.

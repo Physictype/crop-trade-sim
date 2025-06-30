@@ -78,7 +78,7 @@ export async function renderElement(container, args) {
 			Object.keys(playerData.crops).forEach((crop) => {
 				score += cropUtilityFunction(
 					playerData.crops[crop],
-					gameData.availableCrops[crop].max,
+					gameData.availableCrops[crop].maxScored,
 				);
 			});
 			score += moneyUtilityFunction(playerData.money);

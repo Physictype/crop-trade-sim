@@ -6,6 +6,7 @@ const routes = {
 	"/404": () => import("/pages/404.js"),
 	"/finishLogin": () => import("/pages/finishLogin.js"),
 	"/host": () => import("/pages/host.js"),
+	"/join": () => import("/pages/join.js"),
 	// "/home": () => import("/pages/finishLogin.js"),
 	// "/dashboard": () => import("./pages/dashboard.js"),
 	// "/verify": () => import("./pages/verify.js"),
@@ -38,10 +39,10 @@ async function loadRoute() {
 	reloadDialog();
 }
 window.sendInfoDialog = (type, msg) => {
-	dialog.type = type;
-	dialog.msg = msg;
-	dialog.visible = true;
-	reloadDialog();
+	// dialog.type = type;
+	// dialog.msg = msg;
+	// dialog.visible = true;
+	// reloadDialog();
 };
 
 window.addEventListener("hashchange", loadRoute);

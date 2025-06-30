@@ -127,7 +127,9 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 				<td>Price Per</td>
 			</tr>
 		</table>
-		<table class="m-2 w-full items-center border-2 p-2 text-center"></table>
+		<table class="m-2 w-full items-center border-2 p-2 text-center">
+			O
+		</table>
 		<button class="w-full text-center">Trade!</button>
 	</div>`;
 	let temp = document.createElement("div");
@@ -168,7 +170,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 		tradeRow.children[1].children[0].value = 0;
 		tradeRow.children[2].innerText = 0;
 	});
-	tradeRow.children[1].children[0].addEventListener("change", (e) => {
+	tradeRow.children[1].children[0].addEventListener("input", (e) => {
 		let amount = parseInt(tradeRow.children[1].children[0].value);
 		if (isNaN(amount) || amount < 0) {
 			amount = 0;
@@ -270,7 +272,7 @@ export async function renderElement(container, args) {
 							class="overlay-button"
 							data-pointer="marketOverlay"
 						>
-							Open Marketplace
+							Open Crop Marketplace
 						</button>
 					</div>
 				</div>
@@ -301,10 +303,21 @@ export async function renderElement(container, args) {
 						</button>
 					</div>
 				</div>
+				<div class="hidden w-full border-4 p-2" id="upgradeSection">
+					<h3 class="box-heading w-full text-center">Upgrades</h3>
+					<div>
+						<button
+							class="overlay-button"
+							data-pointer="upgradeOverlay"
+						>
+							Open Upgrade Store
+						</button>
+					</div>
+				</div>
 			</div>
 		</div>
 		<div
-			class="pointer-events-none absolute m-1 h-37 w-50 bg-amber-300 p-2 opacity-0"
+			class="tooltip-transparent pointer-events-none absolute m-1 !hidden h-min w-fit bg-amber-300 p-2"
 			id="tooltip"
 		></div>
 		<div
@@ -335,6 +348,32 @@ export async function renderElement(container, args) {
 				></div>
 			</div>
 		</div>
+		<div
+			class="fixed inset-0 z-50 !hidden flex h-full w-full items-center justify-center bg-black/20"
+			id="upgradeOverlay"
+		>
+			<div
+				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
+			>
+				<h3 class="text-center">Upgrade Store</h3>
+				<div class="" id="upgradeStore"> </div>
+				<div id="specialUpgrade">
+					<h3 class="text-2xl">Special Upgrade:</h3>
+					<p>
+						Time until expires:<span> </span>
+						<span id="specialUpgradeTimer">0:00</span>
+					</p>
+					<h4 class="text-xl">Title</h4>
+					<p>Description</p>
+					<br />
+					<p>Bid to beat: <span id="currentBid"></span></p>
+					<label>Your bid: </label>
+					<input id="specialUpgradeBid" type="number" />
+					<br />
+					<button id="submitSpecialUpgradeBid">Submit Bid</button>
+				</div>
+			</div>
+		</div>
 	</div>`;
 	window.addEventListener("contextmenu", function (e) {
 		e.preventDefault();
@@ -354,7 +393,7 @@ export async function renderElement(container, args) {
 	});
 
 	document.querySelectorAll(".box-heading").forEach((element) => {
-		element.addEventListener("click", () => {
+		element.addEventListener("click", function () {
 			element.parentElement.children[1].classList.toggle("!hidden");
 		});
 	});
@@ -399,9 +438,77 @@ export async function renderElement(container, args) {
 	][gameDocData.season];
 	document.getElementById("stage").innerText = gameDocData.roundSection;
 
+	let upgradeSection = document.getElementById("upgradeSection");
+	let specialUpgradeSection = document.getElementById("specialUpgrade");
+	let upgradeBidInput = document.getElementById("specialUpgradeBid");
+	if (gameDocData.specialUpgradeBundle != null) {
+		specialUpgradeSection.children[2].innerText =
+			gameDocData.specialUpgradeBundle?.upgradeBundle.name;
+		specialUpgradeSection.children[3].innerText =
+			gameDocData.specialUpgradeBundle?.upgradeBundle.description;
+		document.getElementById("currentBid").innerText =
+			gameDocData.specialUpgradeBundle.currentBid;
+		upgradeBidInput.addEventListener("input", function () {
+			if (parseInt(upgradeBidInput.value) > playerData.money) {
+				upgradeBidInput.value = playerData.money;
+			}
+		});
+	}
+	document
+		.getElementById("submitSpecialUpgradeBid")
+		.addEventListener("click", function () {
+			fetch(
+				"https://api.crop-trade-sim.physictype.dev/specialUpgradeBid",
+				{
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						bid: parseInt(upgradeBidInput.value),
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
+				},
+			);
+		});
+	if (gameDocData.specialUpgradeBundle != null) {
+		upgradeSection.classList.remove("hidden");
+	}
+
+	let createSpecialBundleProperty = gameDocData.specialUpgradeBundle != null;
+
+	gameDocData = {
+		availableCrops: gameDocData.availableCrops,
+		currentRound: gameDocData.currentRound,
+		endTimestamp: gameDocData.endTimestamp,
+		plotHeight: gameDocData.plotHeight,
+		plotWidth: gameDocData.plotWidth,
+		roundSection: gameDocData.roundSection,
+		season: gameDocData.season,
+		specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
+	};
+	if (createSpecialBundleProperty) {
+		gameDocData.specialUpgradeBundle = new Proxy(
+			gameDocData.specialUpgradeBundle,
+			{
+				set(target, prop, value) {
+					target[prop] = value;
+					specialUpgradeSection.children[2].innerText =
+						gameDocData.specialUpgradeBundle?.upgradeBundle.name;
+					specialUpgradeSection.children[3].innerText =
+						gameDocData.specialUpgradeBundle?.upgradeBundle.description;
+					document.getElementById("currentBid").innerText =
+						gameDocData.specialUpgradeBundle.currentBid;
+					return true; // lazy
+				},
+			},
+		);
+	}
+
 	var availableCrops = gameDocData.availableCrops;
 	var timer = document.getElementById("timer");
-	setInterval(() => {
+	setInterval(function () {
 		let seconds = Math.ceil((gameDocData.endTimestamp - Date.now()) / 1000);
 		if (isNaN(seconds)) {
 			seconds = 0;
@@ -419,21 +526,143 @@ export async function renderElement(container, args) {
 			":" +
 			(seconds % 60).toString().padStart(2, "0");
 	});
+	var upgradeTimer = document.getElementById("specialUpgradeTimer");
+	setInterval(function () {
+		if (gameDocData.specialUpgradeBundle == null) {
+			return;
+		}
+		let seconds = Math.ceil(
+			(gameDocData.specialUpgradeBundle.endTimestamp - Date.now()) / 1000,
+		);
+		if (isNaN(seconds)) {
+			seconds = 0;
+		}
+		if (seconds < 0) {
+			seconds = 0;
+		}
+		if (seconds <= 10) {
+			upgradeTimer.style.color = "red";
+		} else {
+			upgradeTimer.style.color = "black";
+		}
+		upgradeTimer.innerText =
+			Math.floor(seconds / 60) +
+			":" +
+			(seconds % 60).toString().padStart(2, "0");
+	});
 	var playerData = playerSnapshot.data();
 	playerData = applyUpgradeBundles(playerData, gameDocData);
+
+	let tooltip = { element: document.getElementById("tooltip"), numHover: 0 };
+	(function () {
+		let lastMouseMoved = [];
+		let moved = false;
+		document.addEventListener("mousemove", function (e) {
+			tooltip.element.style.left = e.clientX + "px";
+			tooltip.element.style.top = e.clientY + "px";
+			moved = true;
+		});
+		setInterval(function () {
+			lastMouseMoved.push(moved);
+			if (lastMouseMoved.length > 125) {
+				lastMouseMoved = lastMouseMoved.slice(
+					lastMouseMoved.length - 125,
+					lastMouseMoved.length,
+				);
+			}
+			moved = false;
+			for (let i = 0; i < lastMouseMoved.length; i++) {
+				if (lastMouseMoved[i]) {
+					tooltip.element.classList.add("tooltip-transparent");
+					tooltip.element.classList.remove("tooltip-opaque");
+					return;
+				}
+			}
+			tooltip.element.classList.add("tooltip-opaque");
+			tooltip.element.classList.remove("tooltip-transparent");
+		});
+	})();
 
 	var seedButtons = {};
 	var cropDisplays = {};
 	let selectedSeed = "";
+	function cropUtilityFunction(num, max) {
+		return ((max + max - num + 1) * num) / 2;
+	}
 	Object.keys(availableCrops).forEach((crop) => {
 		let cropContainer = document.createElement("div");
 		cropContainer.style.backgroundImage = `url('/crops/${crop}.png')`;
-		let cropContent = html`<p class="absolute right-1 bottom-0 text-sm">
-			${uto0(playerData.crops[crop])}
-		</p>`;
+		let cropContent = html`<p class="absolute top-0 right-1 text-sm">
+				≤${uto0(gameDocData.availableCrops[crop].maxScored)}
+			</p>
+			<p class="absolute right-1 bottom-0 text-sm">
+				${uto0(playerData.crops[crop])}
+			</p>`;
+		///HERE
 		document.getElementById("crops").appendChild(cropContainer);
 		cropDisplays[crop] = cropContainer;
 		render(cropContent, cropContainer);
+
+		cropContainer.addEventListener("mouseenter", function () {
+			tooltip.numHover++;
+			if (tooltip.numHover == 1) {
+				tooltip.element.classList.remove("!hidden");
+			}
+			let harvestSeasons = [];
+			for (let i = 0; i < 4; i++) {
+				if (
+					(gameDocData.availableCrops[crop].seasonsMap & (1 << i)) >
+					0
+				) {
+					harvestSeasons.push(
+						["Spring", "Summer", "Fall", "Winter"][i],
+					);
+				}
+			}
+			let cropUtility = cropUtilityFunction(
+				uto0(playerData.crops[crop]),
+				gameDocData.availableCrops[crop].maxScored,
+			);
+			let cropInfo = html`<p>Crops of <span>${crop}</span>.</p>
+				<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+				<p>
+					Takes a minimum of
+					<span
+						>${" " +
+						gameDocData.availableCrops[crop].minSeasons +
+						" "}</span
+					>
+					seasons to grow.
+				</p>
+				<p>
+					A maximum of
+					<span
+						>${" " +
+						gameDocData.availableCrops[crop].maxScored +
+						" "}</span
+					>
+					crops give utility.
+				</p>
+				<p>
+					You harvest
+					<span
+						>${" " + playerData.cropEfficiencies[crop] + " "}</span
+					>
+					crops per one seed.
+				</p>
+				<p>
+					Your current utility from this crop is
+					<span>${" " + cropUtility}</span>.
+				</p>`;
+			render(cropInfo, tooltip.element);
+		});
+		cropContainer.addEventListener("mouseleave", function () {
+			tooltip.numHover--;
+			if (tooltip.numHover == 0) {
+				tooltip.element.classList.add("!hidden");
+			}
+		});
+
 		// Create seed button
 		let seedContainer = document.createElement("div");
 		seedContainer.style.backgroundImage = `url('/crops/${crop}.png')`;
@@ -446,7 +675,7 @@ export async function renderElement(container, args) {
 		seedContainer.addEventListener("click", (e) => {
 			if (
 				gameDocData.roundSection != "Planting" ||
-				gameDocData.round == 0
+				gameDocData.currentRound == 0
 			) {
 				return;
 			}
@@ -464,6 +693,69 @@ export async function renderElement(container, args) {
 			}
 		});
 		seedButtons[crop] = seedContainer;
+		seedContainer.addEventListener("mouseenter", function () {
+			console.log("what");
+			tooltip.numHover++;
+			if (tooltip.numHover == 1) {
+				tooltip.element.classList.remove("!hidden");
+			}
+			let harvestSeasons = [];
+			for (let i = 0; i < 4; i++) {
+				if (
+					(gameDocData.availableCrops[crop].seasonsMap & (1 << i)) >
+					0
+				) {
+					harvestSeasons.push(
+						["Spring", "Summer", "Fall", "Winter"][i],
+					);
+				}
+			}
+			let cropUtility = cropUtilityFunction(
+				uto0(playerData.crops[crop]),
+				gameDocData.availableCrops[crop].maxScored,
+			);
+			let cropInfo = html`<p>Seeds of <span>${crop}</span>.</p>
+				<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+				<p>
+					Takes a minimum of
+					<span
+						>${" " +
+						gameDocData.availableCrops[crop].minSeasons +
+						" "}</span
+					>
+					seasons to grow.
+				</p>
+				<p>
+					A maximum of
+					<span
+						>${" " +
+						gameDocData.availableCrops[crop].maxScored +
+						" "}</span
+					>
+					crops give utility.
+				</p>
+				<p>
+					You harvest
+					<span
+						>${" " + playerData.cropEfficiencies[crop] + " "}</span
+					>
+					crops per one seed.
+				</p>
+				<p>
+					Your current utility from this crop is
+					<span>${" " + cropUtility}</span>.
+				</p>`;
+			console.log("RENDERING");
+			render(cropInfo, tooltip.element);
+			console.log("RENDERED");
+			console.log(tooltip.element.children);
+		});
+		seedContainer.addEventListener("mouseleave", function () {
+			tooltip.numHover--;
+			if (tooltip.numHover == 0) {
+				tooltip.element.classList.add("!hidden");
+			}
+		});
 
 		// Create offering input
 		const offeringDiv = html` <label class="mr-2 whitespace-nowrap"
@@ -483,7 +775,7 @@ export async function renderElement(container, args) {
 			playerData.offers[crop]?.num || "";
 		offeringContainer.children[2].value =
 			playerData.offers[crop]?.pricePer || "";
-		offeringContainer.children[1].addEventListener("change", (e) => {
+		offeringContainer.children[1].addEventListener("input", (e) => {
 			if (
 				gameDocData.roundSection == "Trading" ||
 				gameDocData.currentRound == 0
@@ -499,8 +791,8 @@ export async function renderElement(container, args) {
 					playerData.crops[crop],
 				);
 			}
-			if (parseInt(offeringContainer.children[1].value) < 0) {
-				offeringContainer.children[1].value = 0;
+			if (!(parseInt(offeringContainer.children[1].value) >= 0)) {
+				offeringContainer.children[1].value = "";
 			}
 			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
 				method: "POST",
@@ -516,7 +808,7 @@ export async function renderElement(container, args) {
 				},
 			});
 		});
-		offeringContainer.children[2].addEventListener("change", (e) => {
+		offeringContainer.children[2].addEventListener("input", (e) => {
 			if (
 				gameDocData.roundSection == "Trading" ||
 				gameDocData.currentRound == 0
@@ -525,8 +817,8 @@ export async function renderElement(container, args) {
 				e.preventDefault();
 				return;
 			}
-			if (parseInt(offeringContainer.children[2].value) < 0) {
-				offeringContainer.children[2].value = 0;
+			if (!(parseInt(offeringContainer.children[2].value) >= 0)) {
+				offeringContainer.children[2].value = "";
 			}
 			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
 				method: "POST",
@@ -575,10 +867,11 @@ export async function renderElement(container, args) {
 		let temp = document.createElement("div");
 		render(cropRow, temp);
 		let buyFields = temp.children[0].children[2].children[0];
-		buyFields.children[0].addEventListener("change", (e) => {
+		buyFields.children[0].addEventListener("input", (e) => {
 			let amount = parseInt(buyFields.children[0].value);
-			if (isNaN(amount) || amount < 0) {
+			if (!(amount >= 0)) {
 				amount = 0;
+				buyFields.children[0].value = "";
 			}
 			let totalCost = Math.round(
 				availableCrops[crop].basePrice * Math.pow(amount, 0.9),
@@ -639,7 +932,7 @@ export async function renderElement(container, args) {
 	playerData = {
 		crops: new Proxy(playerData.crops, {
 			set(target, prop, value) {
-				cropDisplays[prop].children[0].innerText = uto0(value);
+				cropDisplays[prop].children[1].innerText = uto0(value);
 				target[prop] = uto0(value);
 				return true;
 			},
@@ -662,6 +955,12 @@ export async function renderElement(container, args) {
 			deleteProperty(target, property) {
 				console.log("Deleting property", property);
 				plot.children[property].style.backgroundImage = "";
+				if (plot.children[property].matches(":hover")) {
+					tooltip.numHover--;
+					if (tooltip.numHover == 0) {
+						tooltip.element.classList.add("!hidden");
+					}
+				}
 				delete target[property];
 				return true;
 			},
@@ -681,8 +980,6 @@ export async function renderElement(container, args) {
 			this._money = val;
 		},
 	};
-
-	let tooltip = { element: document.getElementById("tooltip"), numHover: 0 };
 
 	for (let i = 0; i < gameDocData.plotWidth * gameDocData.plotHeight; i++) {
 		let cell = document.createElement("div");
@@ -715,7 +1012,7 @@ export async function renderElement(container, args) {
 		cell.addEventListener("mouseenter", function () {
 			if (playerData.plot[i]?.type > "") {
 				tooltip.numHover += 1;
-				tooltip.element.style.opacity = 1;
+				tooltip.element.classList.remove("!hidden");
 				hovering = true;
 			}
 		});
@@ -725,18 +1022,16 @@ export async function renderElement(container, args) {
 				hovering = false;
 			}
 			if (tooltip.numHover == 0) {
-				tooltip.element.style.opacity = 0;
+				tooltip.element.classList.add("!hidden");
 			}
 		});
 		cell.addEventListener("mousemove", function (e) {
-			if (playerData.plot[i]?.type > "")
-				tooltip.element.style.opacity = 1;
-			tooltip.element.style.left = e.clientX + "px";
-			tooltip.element.style.top = e.clientY + "px";
-			tooltip.element.innerText =
-				playerData.plot[i]?.type +
-				", stage " +
-				playerData.plot[i]?.stage;
+			if (playerData.plot[i]?.type > "") {
+				tooltip.element.classList.remove("!hidden");
+				let plantInfo = html`${playerData.plot[i]?.type}, stage
+				${" " + playerData.plot[i]?.stage}`;
+				render(plantInfo, tooltip.element);
+			}
 		});
 		plot.appendChild(cell);
 	}
@@ -770,7 +1065,12 @@ export async function renderElement(container, args) {
 	let waitingPlayerUpdate = false;
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
-		if (timer.innerText == "0:00" || data.roundSection == "Trading") {
+		gameDocData.specialUpgradeBundle = data.specialUpgradeBundle;
+		if (
+			timer.innerText == "0:00" ||
+			data.roundSection != gameDocData.roundSection ||
+			data.roundSection == "Trading"
+		) {
 			waitingPlayerUpdate = true;
 			gameDocData = data;
 			document.getElementById("season").innerText = [
