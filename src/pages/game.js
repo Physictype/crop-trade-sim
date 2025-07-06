@@ -685,13 +685,13 @@ export async function renderElement(container, args) {
 			}
 		});
 		multiplierInput.addEventListener("input", function () {
-			if (blenderIdInput.value == "") {
+			if (currentSelected == -1) {
+				multiplierInput.value = "";
+			}
+			if (multiplierInput.value == "") {
 				return;
 			}
-			let multiplier = parseInt(blenderIdInput.value);
-			if (multiplier < 1) {
-				blenderIdInput.value = 1;
-			}
+			let multiplier = parseInt(multiplierInput.value);
 			let recipeData = docsData[currentSelected];
 			if (recipeData.time * multiplier > 180) {
 				multiplier = Math.floor(180 / recipeData.time);
@@ -710,15 +710,24 @@ export async function renderElement(container, args) {
 					);
 				}
 			});
-			blenderIdInput.value = multiplier;
+			if (multiplier < 1) {
+				multiplier = 1;
+			}
+			multiplierInput.value = multiplier;
 		});
 		blendButton.addEventListener("click", function () {
+			if (currentSelected == -1) {
+				return;
+			}
+			if (multiplierInput.value == "" || blenderIdInput.value == "") {
+				return;
+			}
 			fetch("https://api.crop-trade-sim.physictype.dev/queueBlend", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
 					gameId: args["gameId"],
-					blenderId: blenderIdInput.value,
+					blenderId: blenderIdInput.value - 1,
 					recipeId: ids[currentSelected],
 					count: multiplierInput.value,
 				}),
