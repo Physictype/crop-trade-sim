@@ -48,7 +48,10 @@ export async function renderElement(container, args) {
 	});
 
 	function cropUtilityFunction(num, max) {
-		return ((max + max - num + 1) * num) / 2;
+		return (
+			(((max + max - Math.max(num, max) + 1) * num) / (max * (max + 1))) *
+			100
+		);
 	}
 	function moneyUtilityFunction(money) {
 		return 0;
@@ -64,7 +67,7 @@ export async function renderElement(container, args) {
 		let nickname = document.createElement("td");
 		nickname.innerText = doc.data().nickname;
 		let score = document.createElement("td");
-		score.innerText = 0;
+		score.innerText = doc.data().utility;
 		el.appendChild(nickname);
 		el.appendChild(score);
 		playerElements[doc.id] = el;
@@ -74,25 +77,18 @@ export async function renderElement(container, args) {
 		console.log("erm");
 		snapshot.docs.forEach((doc) => {
 			let playerData = doc.data();
-			let score = 0;
-			Object.keys(playerData.crops).forEach((crop) => {
-				score += cropUtilityFunction(
-					playerData.crops[crop],
-					gameData.availableCrops[crop].maxScored,
-				);
-			});
-			score += moneyUtilityFunction(playerData.money);
-			console.log(doc.id, score);
+			// console.log(doc.id, score);
 			if (!(doc.id in playerElements)) {
 				let el = document.createElement("tr");
 				let nickname = document.createElement("td");
-				nickname.innerText = doc.data().nickname;
+				nickname.innerText = playerData.nickname;
 				let score = document.createElement("td");
 				el.appendChild(nickname);
 				el.appendChild(score);
 				playerElements[doc.id] = el;
 			}
-			playerElements[doc.id].children[1].innerText = score;
+			playerElements[doc.id].children[1].innerText =
+				playerData.utility.toFixed(3);
 		});
 		let playerIds = snapshot.docs.map((doc) => doc.id);
 		Object.keys(playerElements).forEach((id) => {

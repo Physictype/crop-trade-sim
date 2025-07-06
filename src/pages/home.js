@@ -35,11 +35,11 @@ export async function renderElement(container, args) {
 				<form class="scrollable flex flex-col" id="newGameForm">
 					<h3 class="text-xl">Timing</h3>
 					<label>Number of Rounds: </label>
-					<input type="number" id="numRounds" value="4" />
+					<input type="number" id="numRounds" value="10" />
 					<label>Planting duration (seconds): </label>
-					<input type="number" id="plantingTime" value="60" />
+					<input type="number" id="plantingTime" value="40" />
 					<label>Offering duration (seconds): </label>
-					<input type="number" id="offeringTime" value="40" />
+					<input type="number" id="offeringTime" value="20" />
 					<label>Trading duration (seconds): </label>
 					<input type="number" id="tradingTime" value="60" />
 					<br />
@@ -70,7 +70,7 @@ export async function renderElement(container, args) {
 					<div class="flex flex-col" id="cropProperties">
 						<label>Base price:</label>
 						<input type="number" id="basePrice" value="100" /><br />
-						<label>Utility of first crop:</label>
+						<label>Maximum crops scored:</label>
 						<input type="number" id="max" value="100" /><br />
 						<label>Minimum growing seasons:</label>
 						<input type="number" id="minSeasons" value="3" /><br />
@@ -99,8 +99,8 @@ export async function renderElement(container, args) {
 						</div>
 					</div>
 					<br />
-					<h3 class="text-xl">Upgrades</h3>
-					<!-- <label>Use special upgrades: </label>
+					<!-- <h3 class="text-xl">Upgrades</h3>
+					<label>Use special upgrades: </label>
 					<input type="checkbox" id="useSpecialUpgrades" /> -->
 					<input type="submit" id="submitNewGame" value="Submit" />
 				</form>
@@ -129,9 +129,9 @@ export async function renderElement(container, args) {
 	});
 
 	let currentRequest = {
-		numRounds: 4,
-		plantingTime: 60,
-		offeringTime: 40,
+		numRounds: 10,
+		plantingTime: 40,
+		offeringTime: 20,
 		tradingTime: 60,
 		initialMoney: 100000,
 		plotWidth: 6,
@@ -301,11 +301,11 @@ export async function renderElement(container, args) {
 		});
 	});
 	cropTypeSelector.value = "";
-	document
-		.getElementById("useSpecialUpgrades")
-		.addEventListener("change", (e) => {
-			currentRequest.specialUpgradesEnabled = e.target.checked;
-		});
+	// document
+	// 	.getElementById("useSpecialUpgrades")
+	// 	.addEventListener("change", (e) => {
+	// 		currentRequest.specialUpgradesEnabled = e.target.checked;
+	// 	});
 	document.getElementById("submitNewGame").addEventListener("click", (e) => {
 		e.preventDefault();
 		fetch("https://api.crop-trade-sim.physictype.dev/createGame", {

@@ -112,23 +112,40 @@ function applyUpgradeBundles(_player, _data) {
 	});
 	return data.player;
 }
+function applyNewUpgradeBundles(_player, _data, _upgradeBundles) {
+	let data = _.cloneDeep(_data);
+	data.player = _.cloneDeep(_player);
+	_upgradeBundles.forEach((upgradeBundle) => {
+		upgradeBundle.upgrades.forEach((upgrade) => {
+			let _data = _.cloneDeep(data);
+			expandKeys(_data, upgrade.target).forEach((key) => {
+				assignNestedIndex(
+					data,
+					key,
+					evaluateUpgrade(_data, upgrade, key),
+				);
+			});
+			data.player.upgradeBundles.push(upgradeBundle);
+		});
+	});
+	return data.player;
+}
 
 async function renderTradeStand(container, playerId, gameId, availableCrops) {
+	let gameDataRef = doc(firestore, "games", gameId);
 	let playerRef = doc(firestore, "games", gameId, "players", playerId);
 	let playerData = (await getDoc(playerRef)).data();
 	let nickname = playerData.nickname || playerId;
 	let offers = playerData.offers || {};
-	const htmlElement = html`<div>
-		User <span class="font-bold">${nickname}</span>
+	const htmlElement = html`<div class="flex flex-col items-center">
+		<p>User <span class="font-bold">${nickname}</span></p>
 		<table class="m-2 w-full items-center border-2 p-2 text-center">
 			<tr>
 				<td>Crop</td>
 				<td>Amount</td>
 				<td>Price Per</td>
+				<td>Efficiency</td>
 			</tr>
-		</table>
-		<table class="m-2 w-full items-center border-2 p-2 text-center">
-			O
 		</table>
 		<button class="w-full text-center">Trade!</button>
 	</div>`;
@@ -139,6 +156,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 	let table = container.children[container.children.length - 1].children[1];
 	Object.keys(availableCrops).forEach((crop) => {
 		let rowContents = html`<td>${crop}</td>
+			<td></td>
 			<td></td>
 			<td></td>`;
 		let row = document.createElement("tr");
@@ -199,9 +217,11 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 			table.children.length - 1
 		].children[0].children[0].appendChild(option);
 	});
-	onSnapshot(playerRef, (playerDocSnap) => {
+	onSnapshot(playerRef, async (playerDocSnap) => {
 		if (playerDocSnap.exists()) {
 			let playerData = playerDocSnap.data();
+			let gameData = (await getDoc(gameDataRef)).data();
+			playerData = applyUpgradeBundles(playerData, gameData);
 			offers = playerData.offers;
 			let rows = table.children;
 			for (let i = 1; i < rows.length - 2; i++) {
@@ -210,6 +230,9 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 					parseInt(uto0(offers[cropName]?.num)) || 0;
 				rows[i].children[2].innerText =
 					parseInt(uto0(offers[cropName]?.pricePer)) || 0;
+				rows[i].children[3].innerText = parseInt(
+					uto0(playerData.cropEfficiencies[cropName]),
+				);
 			}
 		}
 	});
@@ -242,8 +265,15 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 	);
 }
 
+function ingredientsToKey(ingredients) {
+	let components = [];
+	ingredients.forEach(function (ingredient) {
+		components.push(ingredient.name + "," + ingredient.count);
+	});
+	return components.sort().join(";");
+}
+
 export async function renderElement(container, args) {
-	console.log("HI??");
 	const htmlElement = html`<div class="pointer-none select-none">
 		<div class="flex w-full">
 			<div class="flex-1/2">
@@ -303,6 +333,22 @@ export async function renderElement(container, args) {
 						</button>
 					</div>
 				</div>
+				<div class="w-full border-4 p-2">
+					<h3 class="box-heading w-full text-center">Blenders</h3>
+					<select id="blenderSelect"></select>
+					<p
+						>Time until all finished:
+						<span id="blenderFinishTime"></span
+					></p>
+					<div
+						><button
+							class="overlay-button"
+							data-pointer="recipebookOverlay"
+						>
+							Open Recipebook
+						</button>
+					</div>
+				</div>
 				<div class="hidden w-full border-4 p-2" id="upgradeSection">
 					<h3 class="box-heading w-full text-center">Upgrades</h3>
 					<div>
@@ -317,10 +363,6 @@ export async function renderElement(container, args) {
 			</div>
 		</div>
 		<div
-			class="tooltip-transparent pointer-events-none absolute m-1 !hidden h-min w-fit bg-amber-300 p-2"
-			id="tooltip"
-		></div>
-		<div
 			class="fixed inset-0 z-50 !hidden flex h-full w-full items-center justify-center bg-black/20"
 			id="tradeOverlay"
 		>
@@ -329,7 +371,7 @@ export async function renderElement(container, args) {
 			>
 				<h3 class="text-center">Trading Stands</h3>
 				<div
-					class="grid w-full grid-cols-4 gap-5"
+					class="grid w-full grid-cols-3 gap-15"
 					id="tradingStands"
 				></div>
 			</div>
@@ -374,6 +416,36 @@ export async function renderElement(container, args) {
 				</div>
 			</div>
 		</div>
+		<div
+			class="fixed inset-0 z-50 !hidden flex h-full w-full items-center justify-center bg-black/20"
+			id="recipebookOverlay"
+		>
+			<div
+				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
+			>
+				<h3 class="text-center">Recipebook</h3>
+                <input type="text" id="recipebookSearch" class="w-full"/>
+				<div class="w-full h-[90%] flex flex-col" id="recipebook">
+                    <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll h-[95%]">
+                    </div>
+                    <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start">
+                        <div>
+                            <label>Blender to send to: </label>
+                            <input type="number" min="0" id="sendBlenderId"></input>
+                        </div>
+                        <div>
+                            <label>Recipe multiplier: </label>
+                            <input type="number" min="1" id="recipeMultiplier"></input>
+                        </div>
+                        <button class="justify-self-end ml-auto" id="blendButton">Blend!</button>
+                    </div>
+				</div>
+			</div>
+		</div>
+        <div
+			class="tooltip-transparent pointer-events-none absolute m-1 !hidden h-min w-fit bg-amber-300 p-2 z-50"
+			id="tooltip"
+		></div>
 	</div>`;
 	window.addEventListener("contextmenu", function (e) {
 		e.preventDefault();
@@ -407,7 +479,6 @@ export async function renderElement(container, args) {
 		"players",
 		args["playerId"],
 	);
-	console.log(gameDoc, playerRef, getDoc);
 	var [gameDocSnapshot, playerSnapshot] = await Promise.all([
 		getDoc(gameDoc),
 		getDoc(playerRef),
@@ -425,11 +496,6 @@ export async function renderElement(container, args) {
 		window.location.replace("/");
 	}
 	var gameDocData = gameDocSnapshot.data();
-	plot.style.gridTemplateColumns = `repeat(${gameDocData.plotWidth}, minmax(0, 1fr)`;
-	plot.style.gridTemplateRows = `repeat(${gameDocData.plotHeight}, minmax(0, 1fr)`;
-	let maxDim = Math.max(gameDocData.plotWidth, gameDocData.plotHeight);
-	plot.style.width = (600 / maxDim) * gameDocData.plotWidth + "px";
-	plot.style.height = (600 / maxDim) * gameDocData.plotHeight + "px";
 	document.getElementById("season").innerText = [
 		"Spring",
 		"Summer",
@@ -437,6 +503,231 @@ export async function renderElement(container, args) {
 		"Winter",
 	][gameDocData.season];
 	document.getElementById("stage").innerText = gameDocData.roundSection;
+
+	let recipebook = document.getElementById("recipebook");
+	let recipesSnapshot = null;
+	getDocs(collection(firestore, "recipes")).then(function (snapshot) {
+		recipesSnapshot = snapshot;
+		let currentSelected = -1;
+		snapshot.docs.forEach(function (doc) {
+			console.log(doc);
+			let data = doc.data();
+			let recipeElement = html`<div
+				class="flex w-full items-center justify-end rounded-2xl p-5 text-center hover:bg-gray-200"
+			>
+				<div
+					class="flex justify-items-center gap-2 [&>*]:relative [&>*]:m-auto [&>*]:h-[53.33px] [&>*]:w-[53.33px] [&>*]:justify-self-center [&>*]:bg-contain"
+				>
+				</div>
+				<div class="ml-auto justify-self-end text-right">
+					<p>Time required: ${data.time}</p>
+					<p>Cost: ${data.cost}</p>
+				</div>
+			</div>`;
+			console.log(recipebook.children[0]);
+			render(recipeElement, recipebook.children[0]);
+			let el =
+				recipebook.children[0].children[
+					recipebook.children[0].children.length - 1
+				];
+			let plusElement = html`<div
+				class="flex items-center justify-center text-3xl"
+			>
+				+
+			</div>`;
+			let arrowElement = html`<div
+				class="flex items-center justify-center text-2xl"
+			>
+				→
+			</div>`;
+			console.log(el);
+			data.ingredients.forEach(function (ingredient) {
+				if (el.children[0].children.length > 0) {
+					let div = document.createElement("div");
+					render(plusElement, div);
+					el.children[0].appendChild(div.children[0]);
+				}
+				let ingredientElement = html`<div
+					class="border-2"
+					style="background-image: url('/crops/${ingredient.name}.png');"
+				>
+					<p class="absolute right-1 bottom-0 text-sm">
+						${ingredient.count}
+					</p>
+				</div>`;
+				let div = document.createElement("div");
+				render(ingredientElement, div);
+				div.children[0].addEventListener("mouseenter", function () {
+					if (tooltip.numHover == 0) {
+						tooltip.element.classList.remove("!hidden");
+					}
+					tooltip.numHover++;
+					tooltip.element.innerText =
+						ingredient.count + " x " + ingredient.name;
+				});
+				div.children[0].addEventListener("mouseleave", function () {
+					if (tooltip.numHover == 1) {
+						tooltip.element.classList.add("!hidden");
+					}
+					tooltip.numHover--;
+				});
+				el.children[0].appendChild(div.children[0]);
+			});
+			let div = document.createElement("div");
+			render(arrowElement, div);
+			el.children[0].appendChild(div.children[0]);
+			let resultsAdded = false;
+			data.results.forEach(function (result) {
+				if (resultsAdded) {
+					let div = document.createElement("div");
+					render(plusElement, div);
+					el.children[0].appendChild(div.children[0]);
+				}
+				resultsAdded = true;
+				let resultElement = html`<div
+					class="border-2"
+					style="background-image: url('/crops/${result.name}.png');"
+				>
+					<p class="absolute right-1 bottom-0 text-sm">
+						${result.count}
+					</p>
+				</div>`;
+				let div = document.createElement("div");
+				render(resultElement, div);
+				div.children[0].addEventListener("mouseenter", function () {
+					if (tooltip.numHover == 0) {
+						tooltip.element.classList.remove("!hidden");
+					}
+					tooltip.numHover++;
+					tooltip.element.innerText =
+						result.count + " x " + result.name;
+				});
+				div.children[0].addEventListener("mouseleave", function () {
+					if (tooltip.numHover == 1) {
+						tooltip.element.classList.add("!hidden");
+					}
+					tooltip.numHover--;
+				});
+				el.children[0].appendChild(div.children[0]);
+			});
+			let i = recipebook.children[0].children.length - 1;
+			el.addEventListener("click", function () {
+				recipebook.children[0].children[i].classList.add("bg-gray-100");
+				if (currentSelected != -1) {
+					recipebook.children[0].children[
+						currentSelected
+					].classList.remove("bg-gray-100");
+				}
+				if (currentSelected == i) {
+					currentSelected = -1;
+				} else {
+					currentSelected = i;
+				}
+			});
+		});
+		let ids = snapshot.docs.map((doc) => doc.id);
+		let docsData = snapshot.docs.map((doc) => doc.data());
+		let filterInput = document.getElementById("recipebookSearch");
+		let blenderIdInput = document.getElementById("sendBlenderId");
+		let multiplierInput = document.getElementById("recipeMultiplier");
+		let blendButton = document.getElementById("blendButton");
+		filterInput.addEventListener("input", function () {
+			let filterValues = filterInput.value.split(",");
+			for (let i = 0; i < snapshot.docs.length; i++) {
+				let show = true;
+				filterValues.forEach(function (value) {
+					if (!show) {
+						return;
+					}
+					let found = false;
+					docsData[i].ingredients.forEach((ingredient) => {
+						if (found) {
+							return;
+						}
+						if (ingredient.name.includes(value.toLowerCase())) {
+							found = true;
+						}
+					});
+					if (found == true) {
+						return;
+					}
+					docsData[i].results.forEach((result) => {
+						if (found) {
+							return;
+						}
+						if (result.name.includes(value.toLowerCase())) {
+							found = true;
+						}
+					});
+					if (found == false) {
+						show = false;
+					}
+				});
+				if (show) {
+					recipebook.children[0].children[i].classList.remove(
+						"!hidden",
+					);
+				} else {
+					recipebook.children[0].children[i].classList.add("!hidden");
+				}
+			}
+		});
+		blenderIdInput.addEventListener("input", function () {
+			if (blenderIdInput.value == "") {
+				return;
+			}
+			if (parseInt(blenderIdInput.value) < 1) {
+				blenderIdInput.value = 1;
+			}
+			if (parseInt(blenderIdInput.value) > 1) {
+				// number of blenders
+				blenderIdInput.value = 1;
+			}
+		});
+		multiplierInput.addEventListener("input", function () {
+			if (blenderIdInput.value == "") {
+				return;
+			}
+			let multiplier = parseInt(blenderIdInput.value);
+			if (multiplier < 1) {
+				blenderIdInput.value = 1;
+			}
+			let recipeData = docsData[currentSelected];
+			if (recipeData.time * multiplier > 180) {
+				multiplier = Math.floor(180 / recipeData.time);
+			}
+			if (playerData.money < recipeData.cost * multiplier) {
+				multiplier = Math.floor(recipeData.cost / playerData.money);
+			}
+			recipeData.ingredients.forEach((ingredient) => {
+				if (
+					playerData.crops[ingredient.name] <
+					ingredient.count * multiplier
+				) {
+					multiplier = Math.floor(
+						uto0(playerData.crops[ingredient.name]) /
+							ingredient.count,
+					);
+				}
+			});
+			blenderIdInput.value = multiplier;
+		});
+		blendButton.addEventListener("click", function () {
+			fetch("https://api.crop-trade-sim.physictype.dev/queueBlend", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+					blenderId: blenderIdInput.value,
+					recipeId: ids[currentSelected],
+					count: multiplierInput.value,
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
+				},
+			});
+		});
+	});
 
 	let upgradeSection = document.getElementById("upgradeSection");
 	let specialUpgradeSection = document.getElementById("specialUpgrade");
@@ -476,7 +767,7 @@ export async function renderElement(container, args) {
 		upgradeSection.classList.remove("hidden");
 	}
 
-	let createSpecialBundleProperty = gameDocData.specialUpgradeBundle != null;
+	let bundleProperty = gameDocData.specialUpgradeBundle;
 
 	gameDocData = {
 		availableCrops: gameDocData.availableCrops,
@@ -488,22 +779,19 @@ export async function renderElement(container, args) {
 		season: gameDocData.season,
 		specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
 	};
-	if (createSpecialBundleProperty) {
-		gameDocData.specialUpgradeBundle = new Proxy(
-			gameDocData.specialUpgradeBundle,
-			{
-				set(target, prop, value) {
-					target[prop] = value;
-					specialUpgradeSection.children[2].innerText =
-						gameDocData.specialUpgradeBundle?.upgradeBundle.name;
-					specialUpgradeSection.children[3].innerText =
-						gameDocData.specialUpgradeBundle?.upgradeBundle.description;
-					document.getElementById("currentBid").innerText =
-						gameDocData.specialUpgradeBundle.currentBid;
-					return true; // lazy
-				},
+	if (gameDocData.specialUpgradesEnabled) {
+		gameDocData.specialUpgradeBundle = new Proxy(bundleProperty, {
+			set(target, prop, value) {
+				target[prop] = value;
+				specialUpgradeSection.children[2].innerText =
+					gameDocData.specialUpgradeBundle?.upgradeBundle?.name;
+				specialUpgradeSection.children[3].innerText =
+					gameDocData.specialUpgradeBundle?.upgradeBundle?.description;
+				document.getElementById("currentBid").innerText =
+					gameDocData.specialUpgradeBundle.currentBid;
+				return true; // lazy
 			},
-		);
+		});
 	}
 
 	var availableCrops = gameDocData.availableCrops;
@@ -553,6 +841,12 @@ export async function renderElement(container, args) {
 	var playerData = playerSnapshot.data();
 	playerData = applyUpgradeBundles(playerData, gameDocData);
 
+	plot.style.gridTemplateColumns = `repeat(${playerData.plotWidth}, minmax(0, 1fr)`;
+	plot.style.gridTemplateRows = `repeat(${playerData.plotHeight}, minmax(0, 1fr)`;
+	let maxDim = Math.max(playerData.plotWidth, playerData.plotHeight);
+	plot.style.width = (600 / maxDim) * playerData.plotWidth + "px";
+	plot.style.height = (600 / maxDim) * playerData.plotHeight + "px";
+
 	let tooltip = { element: document.getElementById("tooltip"), numHover: 0 };
 	(function () {
 		let lastMouseMoved = [];
@@ -587,7 +881,10 @@ export async function renderElement(container, args) {
 	var cropDisplays = {};
 	let selectedSeed = "";
 	function cropUtilityFunction(num, max) {
-		return ((max + max - num + 1) * num) / 2;
+		return (
+			(((max + max - Math.min(num, max) + 1) * num) / (max * (max + 1))) *
+			100
+		);
 	}
 	Object.keys(availableCrops).forEach((crop) => {
 		let cropContainer = document.createElement("div");
@@ -652,7 +949,7 @@ export async function renderElement(container, args) {
 				</p>
 				<p>
 					Your current utility from this crop is
-					<span>${" " + cropUtility}</span>.
+					<span>${" " + cropUtility.toFixed(3)}</span>.
 				</p>`;
 			render(cropInfo, tooltip.element);
 		});
@@ -694,7 +991,6 @@ export async function renderElement(container, args) {
 		});
 		seedButtons[crop] = seedContainer;
 		seedContainer.addEventListener("mouseenter", function () {
-			console.log("what");
 			tooltip.numHover++;
 			if (tooltip.numHover == 1) {
 				tooltip.element.classList.remove("!hidden");
@@ -743,12 +1039,9 @@ export async function renderElement(container, args) {
 				</p>
 				<p>
 					Your current utility from this crop is
-					<span>${" " + cropUtility}</span>.
+					<span>${" " + cropUtility.toFixed(3)}</span>.
 				</p>`;
-			console.log("RENDERING");
 			render(cropInfo, tooltip.element);
-			console.log("RENDERED");
-			console.log(tooltip.element.children);
 		});
 		seedContainer.addEventListener("mouseleave", function () {
 			tooltip.numHover--;
@@ -927,17 +1220,77 @@ export async function renderElement(container, args) {
 		// Create trading stand
 	});
 
+	function renderPlotCell(plot, idx) {
+		let cell = document.createElement("div");
+		cell.innerText = "";
+		cell.addEventListener("click", function () {
+			if (
+				gameDocData.roundSection != "Planting" ||
+				gameDocData.currentRound == 0
+			) {
+				return;
+			}
+			if (playerData.seeds[selectedSeed] > 0) {
+				fetch("https://api.crop-trade-sim.physictype.dev/plantSeed", {
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						seed: selectedSeed,
+						idx: idx,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
+				});
+				playerData.plot[idx] = { type: selectedSeed, stage: 0 };
+				playerData.seeds[selectedSeed]--;
+			}
+		});
+		let hovering = false;
+		cell.addEventListener("mouseenter", function () {
+			if (playerData.plot[idx]?.type > "") {
+				tooltip.numHover += 1;
+				tooltip.element.classList.remove("!hidden");
+				hovering = true;
+			}
+		});
+		cell.addEventListener("mouseleave", function () {
+			if (playerData.plot[idx]?.type > "" && hovering) {
+				tooltip.numHover -= 1;
+				hovering = false;
+			}
+			if (tooltip.numHover == 0) {
+				tooltip.element.classList.add("!hidden");
+			}
+		});
+		cell.addEventListener("mousemove", function (e) {
+			if (playerData.plot[idx]?.type > "") {
+				tooltip.element.classList.remove("!hidden");
+				let plantInfo = html`${playerData.plot[idx]?.type}, stage
+				${" " + playerData.plot[idx]?.stage}`;
+				render(plantInfo, tooltip.element);
+			}
+		});
+		plot.appendChild(cell);
+	}
+
 	money.innerText = playerData.money;
 
 	playerData = {
+		_money: playerData.money,
+		_plotWidth: playerData.plotWidth,
+		_plotHeight: playerData.plotHeight,
 		crops: new Proxy(playerData.crops, {
 			set(target, prop, value) {
-				cropDisplays[prop].children[1].innerText = uto0(value);
+				if (Object.keys(gameDocData.availableCrops).includes(prop)) {
+					cropDisplays[prop].children[1].innerText = uto0(value);
+					// TODO: for now
+				}
 				target[prop] = uto0(value);
 				return true;
 			},
 		}),
-		_money: playerData.money,
 		seeds: new Proxy(playerData.seeds, {
 			set(target, prop, value) {
 				seedButtons[prop].children[1].innerText = uto0(value);
@@ -947,13 +1300,24 @@ export async function renderElement(container, args) {
 		}),
 		plot: new Proxy(playerData.plot, {
 			set(target, prop, value) {
+				if (
+					prop < 0 ||
+					prop >= playerData.plotWidth * playerData.plotHeight
+				) {
+					return false;
+				}
 				plot.children[prop].style.backgroundImage =
 					"url('/crops/" + value.type + ".png')";
 				target[prop] = value;
 				return true;
 			},
 			deleteProperty(target, property) {
-				console.log("Deleting property", property);
+				if (
+					property < 0 ||
+					property >= playerData.plotWidth * playerData.plotHeight
+				) {
+					return false;
+				}
 				plot.children[property].style.backgroundImage = "";
 				if (plot.children[property].matches(":hover")) {
 					tooltip.numHover--;
@@ -979,61 +1343,67 @@ export async function renderElement(container, args) {
 			money.innerText = val;
 			this._money = val;
 		},
+		get plotWidth() {
+			return this._plotWidth;
+		},
+		set plotWidth(val) {
+			if (val < this._plotWidth) {
+				for (
+					let i = val * this._plotHeight;
+					i < this._plotWidth * this._plotHeight;
+					i++
+				) {
+					plot.removeChild(plot.children[val * this._plotHeight]);
+				}
+			} else {
+				for (
+					let i = this._plotWidth * this._plotHeight;
+					i < val * this._plotHeight;
+					i++
+				) {
+					renderPlotCell(plot, i);
+				}
+			}
+			this._plotWidth = val;
+			plot.style.gridTemplateColumns = `repeat(${playerData.plotWidth}, minmax(0, 1fr)`;
+			plot.style.gridTemplateRows = `repeat(${playerData.plotHeight}, minmax(0, 1fr)`;
+			let maxDim = Math.max(playerData.plotWidth, playerData.plotHeight);
+			plot.style.width = (600 / maxDim) * playerData.plotWidth + "px";
+			plot.style.height = (600 / maxDim) * playerData.plotHeight + "px";
+		},
+		get plotHeight() {
+			return this._plotHeight;
+		},
+		set plotHeight(val) {
+			if (val < this._plotHeight) {
+				for (
+					let i = val * this._plotWidth;
+					i < this._plotWidth * this._plotHeight;
+					i++
+				) {
+					plot.removeChild(plot.children[val * this._plotWidth]);
+				}
+			} else {
+				for (
+					let i = this._plotWidth * this._plotHeight;
+					i < val * this._plotWidth;
+					i++
+				) {
+					renderPlotCell(plot, i);
+				}
+			}
+			this._plotHeight = val;
+			plot.style.gridTemplateColumns = `repeat(${this._plotWidth}, minmax(0, 1fr)`;
+			plot.style.gridTemplateRows = `repeat(${this._plotHeight}, minmax(0, 1fr)`;
+			let maxDim = Math.max(this.plotWidth, this.plotHeight);
+			plot.style.width = (600 / maxDim) * this.plotWidth + "px";
+			plot.style.height = (600 / maxDim) * this.plotHeight + "px";
+		},
+		upgradeBundles: playerData.upgradeBundles,
 	};
 
-	for (let i = 0; i < gameDocData.plotWidth * gameDocData.plotHeight; i++) {
-		let cell = document.createElement("div");
-		cell.innerText = "";
-		cell.addEventListener("click", function () {
-			if (
-				gameDocData.roundSection != "Planting" ||
-				gameDocData.currentRound == 0
-			) {
-				return;
-			}
-			if (playerData.seeds[selectedSeed] > 0) {
-				fetch("https://api.crop-trade-sim.physictype.dev/plantSeed", {
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: args["gameId"],
-						seed: selectedSeed,
-						idx: i,
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
-					},
-				});
-				playerData.plot[i] = { type: selectedSeed, stage: 0 };
-				playerData.seeds[selectedSeed]--;
-			}
-		});
-		let hovering = false;
-		cell.addEventListener("mouseenter", function () {
-			if (playerData.plot[i]?.type > "") {
-				tooltip.numHover += 1;
-				tooltip.element.classList.remove("!hidden");
-				hovering = true;
-			}
-		});
-		cell.addEventListener("mouseleave", function () {
-			if (playerData.plot[i]?.type > "" && hovering) {
-				tooltip.numHover -= 1;
-				hovering = false;
-			}
-			if (tooltip.numHover == 0) {
-				tooltip.element.classList.add("!hidden");
-			}
-		});
-		cell.addEventListener("mousemove", function (e) {
-			if (playerData.plot[i]?.type > "") {
-				tooltip.element.classList.remove("!hidden");
-				let plantInfo = html`${playerData.plot[i]?.type}, stage
-				${" " + playerData.plot[i]?.stage}`;
-				render(plantInfo, tooltip.element);
-			}
-		});
-		plot.appendChild(cell);
+	for (let i = 0; i < playerData.plotWidth * playerData.plotHeight; i++) {
+		renderPlotCell(plot, i);
 	}
 	document.getElementById("gameId").innerText = args["gameId"];
 	Object.keys(playerData.plot).forEach((key) => {
@@ -1043,7 +1413,7 @@ export async function renderElement(container, args) {
 		plot.children[key].style.backgroundImage =
 			"url('/crops/" + playerData.plot[key].type + ".png')";
 	});
-	Object.keys(playerData.crops).forEach((key) => {
+	Object.keys(gameDocData.availableCrops).forEach((key) => {
 		seedButtons[key].children[0].innerText =
 			"+" + uto0(playerData.cropEfficiencies[key]);
 		seedButtons[key].children[1].innerText = uto0(playerData.seeds[key]);
@@ -1065,14 +1435,30 @@ export async function renderElement(container, args) {
 	let waitingPlayerUpdate = false;
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
-		gameDocData.specialUpgradeBundle = data.specialUpgradeBundle;
+		if (data.specialUpgradesEnabled) {
+			gameDocData.specialUpgradeBundle.currentBid =
+				data.specialUpgradeBundle.currentBid;
+			gameDocData.specialUpgradeBundle.currentHolder =
+				data.specialUpgradeBundle.currentHolder;
+			gameDocData.specialUpgradeBundle.endTimestamp =
+				data.specialUpgradeBundle.endTimestamp;
+			gameDocData.specialUpgradeBundle.upgradeBundle =
+				data.specialUpgradeBundle.upgradeBundle;
+		}
 		if (
 			timer.innerText == "0:00" ||
 			data.roundSection != gameDocData.roundSection ||
 			data.roundSection == "Trading"
 		) {
 			waitingPlayerUpdate = true;
-			gameDocData = data;
+			gameDocData.availableCrops = data.availableCrops;
+			gameDocData.currentRound = data.currentRound;
+			gameDocData.endTimestamp = data.endTimestamp;
+			gameDocData.plotHeight = data.plotHeight;
+			gameDocData.plotWidth = data.plotWidth;
+			gameDocData.roundSection = data.roundSection;
+			gameDocData.season = data.season;
+			gameDocData.specialUpgradesEnabled = data.specialUpgradesEnabled;
 			document.getElementById("season").innerText = [
 				"Spring",
 				"Summer",
@@ -1105,18 +1491,31 @@ export async function renderElement(container, args) {
 		}
 	});
 	onSnapshot(playerRef, (playerDocSnap) => {
+		let data = playerDocSnap.data();
+		if (data.upgradeBundles.length > playerData.upgradeBundles.length) {
+			// TODO: update gameDocData?
+			applyNewUpgradeBundles(
+				playerData,
+				gameDocData,
+				data.upgradeBundles.slice(playerData.upgradeBundles.length),
+			);
+			console.log(
+				data.upgradeBundles.slice(playerData.upgradeBundles.length),
+			);
+		}
+		data = applyUpgradeBundles(data, gameDocData);
+		Object.keys(data.crops).forEach((key) => {
+			playerData.crops[key] = data.crops[key];
+		});
 		if (
 			timer.innerText == "0:00" ||
 			waitingPlayerUpdate ||
 			gameDocData.roundSection == "Trading"
 		) {
 			waitingPlayerUpdate = false;
-			let data = playerDocSnap.data();
-			data = applyUpgradeBundles(data, gameDocData);
-			Object.keys(data.crops).forEach((key) => {
-				playerData.crops[key] = data.crops[key];
-			});
 			playerData.money = data.money;
+			playerData.plotWidth = data.plotWidth;
+			playerData.plotHeight = data.plotHeight;
 			Object.keys(data.plot).forEach((key) => {
 				if (key < 0 || key >= plot.children.length) {
 					return;
@@ -1125,7 +1524,6 @@ export async function renderElement(container, args) {
 			});
 			Object.keys(playerData.plot).forEach((key) => {
 				if (!Object.keys(data.plot).includes(key)) {
-					console.log("DELETE PLOT", key);
 					delete playerData.plot[key];
 				}
 			});
