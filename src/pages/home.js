@@ -136,7 +136,7 @@ export async function renderElement(container, args) {
 		initialMoney: 100000,
 		plotWidth: 6,
 		plotHeight: 6,
-		availableCrops: {},
+		availableProducts: {},
 		specialUpgradesEnabled: false,
 	};
 
@@ -147,26 +147,26 @@ export async function renderElement(container, args) {
 	});
 
 	document.getElementById("basePrice").addEventListener("change", (e) => {
-		currentRequest.availableCrops[cropTypeSelector.value].basePrice =
+		currentRequest.availableProducts[cropTypeSelector.value].basePrice =
 			parseInt(e.target.value);
 	});
 	document.getElementById("max").addEventListener("change", (e) => {
-		currentRequest.availableCrops[cropTypeSelector.value].maxScored =
+		currentRequest.availableProducts[cropTypeSelector.value].maxScored =
 			parseInt(e.target.value);
 	});
 	document.getElementById("minSeasons").addEventListener("change", (e) => {
-		currentRequest.availableCrops[cropTypeSelector.value].minSeasons =
+		currentRequest.availableProducts[cropTypeSelector.value].minSeasons =
 			parseInt(e.target.value);
 	});
 	document
 		.getElementById("springHarvestable")
 		.addEventListener("change", (e) => {
 			if (e.target.checked) {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap |= 0b0001;
 			} else {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap &= ~0b0001;
 			}
@@ -175,11 +175,11 @@ export async function renderElement(container, args) {
 		.getElementById("summerHarvestable")
 		.addEventListener("change", (e) => {
 			if (e.target.checked) {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap |= 0b0010;
 			} else {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap &= ~0b0010;
 			}
@@ -188,11 +188,11 @@ export async function renderElement(container, args) {
 		.getElementById("fallHarvestable")
 		.addEventListener("change", (e) => {
 			if (e.target.checked) {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap |= 0b0100;
 			} else {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap &= ~0b0100;
 			}
@@ -201,11 +201,11 @@ export async function renderElement(container, args) {
 		.getElementById("winterHarvestable")
 		.addEventListener("change", (e) => {
 			if (e.target.checked) {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap |= 0b1000;
 			} else {
-				currentRequest.availableCrops[
+				currentRequest.availableProducts[
 					cropTypeSelector.value
 				].seasonsMap &= ~0b1000;
 			}
@@ -222,33 +222,34 @@ export async function renderElement(container, args) {
 		}
 		cropProperties.classList.remove("!hidden");
 		cropProperties.children[1].value =
-			currentRequest.availableCrops[cropTypeSelector.value].basePrice;
+			currentRequest.availableProducts[cropTypeSelector.value].basePrice;
 		cropProperties.children[4].value =
-			currentRequest.availableCrops[cropTypeSelector.value].maxScored;
+			currentRequest.availableProducts[cropTypeSelector.value].maxScored;
 		cropProperties.children[7].value =
-			currentRequest.availableCrops[cropTypeSelector.value].minSeasons;
+			currentRequest.availableProducts[cropTypeSelector.value].minSeasons;
 		cropProperties.children[10].children[0].checked =
-			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
-			0b0001;
+			currentRequest.availableProducts[cropTypeSelector.value]
+				.seasonsMap & 0b0001;
 		cropProperties.children[10].children[1].checked =
-			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
-			0b0010;
+			currentRequest.availableProducts[cropTypeSelector.value]
+				.seasonsMap & 0b0010;
 		cropProperties.children[10].children[2].checked =
-			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
-			0b0100;
+			currentRequest.availableProducts[cropTypeSelector.value]
+				.seasonsMap & 0b0100;
 		cropProperties.children[10].children[3].checked =
-			currentRequest.availableCrops[cropTypeSelector.value].seasonsMap &
-			0b1000;
+			currentRequest.availableProducts[cropTypeSelector.value]
+				.seasonsMap & 0b1000;
 	});
 	// Create the crop list
 	let allCropsContainer = document.getElementById("allCrops");
 	let cropListContainer = document.getElementById("cropList");
 	let crops = {};
 	let selectedCropsFlags = {};
-	await getDocs(collection(firestore, "cropData")).then((snapshot) => {
+	await getDocs(collection(firestore, "productData")).then((snapshot) => {
 		snapshot.docs.forEach((doc) => {
-			selectedCropsFlags[doc.id] = false;
 			let crop = doc.data();
+			if (!crop.isCrop) return;
+			selectedCropsFlags[doc.id] = false;
 			crops[doc.id] = crop;
 			let el1 = document.createElement("div");
 			el1.innerText = doc.id;
@@ -268,7 +269,8 @@ export async function renderElement(container, args) {
 				el2.classList.toggle("!hidden");
 				option.classList.toggle("!hidden");
 				selectedCropsFlags[doc.id] = true;
-				currentRequest.availableCrops[doc.id] = {
+				currentRequest.availableProducts[doc.id] = {
+					isCrop: true,
 					basePrice: crop.defaultPrice,
 					maxScored: crop.defaultMaxScored,
 					minSeasons: crop.defaultMinSeasons,
@@ -296,7 +298,7 @@ export async function renderElement(container, args) {
 				if (!substituteFound) {
 					cropTypeSelector.value = "";
 				}
-				delete currentRequest.availableCrops[doc.id];
+				delete currentRequest.availableProducts[doc.id];
 			});
 		});
 	});
@@ -306,21 +308,57 @@ export async function renderElement(container, args) {
 	// 	.addEventListener("change", (e) => {
 	// 		currentRequest.specialUpgradesEnabled = e.target.checked;
 	// 	});
-	document.getElementById("submitNewGame").addEventListener("click", (e) => {
-		e.preventDefault();
-		fetch("https://api.crop-trade-sim.physictype.dev/createGame", {
-			method: "POST",
-			credentials: "include",
-			body: JSON.stringify(currentRequest),
-			headers: {
-				"Content-type": "application/json; charset=UTF-8",
-			},
-		}).then(async (value) => {
-			if (value.ok) {
-				window.location.pathname = "/host/" + (await value.text());
-			} else {
-				console.error("Failed to create game");
+	let productData = {};
+	(await getDocs(collection(firestore, "productData"))).docs.forEach(
+		(doc) => {
+			productData[doc.id] = doc.data();
+		},
+	);
+	document
+		.getElementById("submitNewGame")
+		.addEventListener("click", async (e) => {
+			e.preventDefault();
+			let recipes = (
+				await getDocs(collection(firestore, "recipes"))
+			).docs.map((doc) => doc.data());
+			let noneAdded = false;
+			while (!noneAdded) {
+				noneAdded = true;
+				let products = Object.keys(currentRequest.availableProducts);
+				recipes.forEach((recipe) => {
+					if (!noneAdded) return;
+					let add = true;
+					recipe.ingredients.forEach((ingredient) => {
+						if (!add) return;
+						if (!products.includes(ingredient.name)) {
+							add = false;
+						}
+					});
+					if (add) {
+						recipe.results.forEach((result) => {
+							if (!products.includes(result.name)) {
+								currentRequest.availableProducts[result.name] =
+									productData[result.name];
+								noneAdded = false;
+							}
+						});
+					}
+				});
 			}
+			// add all products that could be created from crops
+			fetch("https://api.crop-trade-sim.physictype.dev/createGame", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify(currentRequest),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
+				},
+			}).then(async (value) => {
+				if (value.ok) {
+					window.location.pathname = "/host/" + (await value.text());
+				} else {
+					console.error("Failed to create game");
+				}
+			});
 		});
-	});
 }

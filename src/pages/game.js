@@ -131,7 +131,12 @@ function applyNewUpgradeBundles(_player, _data, _upgradeBundles) {
 	return data.player;
 }
 
-async function renderTradeStand(container, playerId, gameId, availableCrops) {
+async function renderTradeStand(
+	container,
+	playerId,
+	gameId,
+	availableProducts,
+) {
 	let gameDataRef = doc(firestore, "games", gameId);
 	let playerRef = doc(firestore, "games", gameId, "players", playerId);
 	let playerData = (await getDoc(playerRef)).data();
@@ -141,7 +146,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 		<p>User <span class="font-bold">${nickname}</span></p>
 		<table class="m-2 w-full items-center border-2 p-2 text-center">
 			<tr>
-				<td>Crop</td>
+				<td>Product</td>
 				<td>Amount</td>
 				<td>Price Per</td>
 				<td>Efficiency</td>
@@ -154,8 +159,8 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 	container.appendChild(temp.children[0]);
 	let tradingStand = container.children[container.children.length - 1];
 	let table = container.children[container.children.length - 1].children[1];
-	Object.keys(availableCrops).forEach((crop) => {
-		let rowContents = html`<td>${crop}</td>
+	Object.keys(availableProducts).forEach((product) => {
+		let rowContents = html`<td>${product}</td>
 			<td></td>
 			<td></td>
 			<td></td>`;
@@ -169,7 +174,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 	);
 	temp = document.createElement("div");
 	let tradeHeading = html`<tr>
-		<td>Crop</td>
+		<td>Product</td>
 		<td>Number</td>
 		<td>Total Cost</td>
 	</tr>`;
@@ -193,14 +198,14 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 		if (isNaN(amount) || amount < 0) {
 			amount = 0;
 		}
-		let crop = tradeRow.children[0].children[0].value;
-		if (amount > uto0(offers[crop]?.num)) {
-			amount = uto0(offers[crop]?.num);
+		let product = tradeRow.children[0].children[0].value;
+		if (amount > uto0(offers[product]?.num)) {
+			amount = uto0(offers[product]?.num);
 			tradeRow.children[1].children[0].value = amount;
 			tradeRow.children[2].innerText =
-				amount * (offers[crop]?.pricePer || 0);
+				amount * (offers[product]?.pricePer || 0);
 		}
-		let pricePer = offers[crop]?.pricePer || 0;
+		let pricePer = offers[product]?.pricePer || 0;
 		let totalCost = Math.round(pricePer * amount);
 		if (totalCost > playerData.money) {
 			amount = Math.floor(playerData.money / pricePer);
@@ -209,10 +214,10 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 		}
 		tradeRow.children[2].innerText = totalCost;
 	});
-	Object.keys(availableCrops).forEach((crop) => {
+	Object.keys(availableProducts).forEach((product) => {
 		let option = document.createElement("option");
-		option.innerHTML = crop;
-		option.value = crop;
+		option.innerHTML = product;
+		option.value = product;
 		table.children[
 			table.children.length - 1
 		].children[0].children[0].appendChild(option);
@@ -225,26 +230,34 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 			offers = playerData.offers;
 			let rows = table.children;
 			for (let i = 1; i < rows.length - 2; i++) {
-				let cropName = rows[i].children[0].innerText;
+				let productName = rows[i].children[0].innerText;
 				rows[i].children[1].innerText =
-					parseInt(uto0(offers[cropName]?.num)) || 0;
+					parseInt(uto0(offers[productName]?.num)) || 0;
 				rows[i].children[2].innerText =
-					parseInt(uto0(offers[cropName]?.pricePer)) || 0;
+					parseInt(uto0(offers[productName]?.pricePer)) || 0;
 				rows[i].children[3].innerText = parseInt(
-					uto0(playerData.cropEfficiencies[cropName]),
+					uto0(playerData.cropEfficiencies[productName]),
 				);
+				if (!gameData.availableProducts[productName].isCrop) {
+					rows[i].children[3].classList.add(
+						"bg-gray-200",
+						"text-gray-200",
+					);
+				}
 			}
 		}
 	});
 	tradingStand.children[tradingStand.children.length - 1].addEventListener(
 		"click",
 		(e) => {
-			let crop = tradeRow.children[0].children[0].value;
+			let product = tradeRow.children[0].children[0].value;
 			let amount = parseInt(tradeRow.children[1].children[0].value);
 			if (isNaN(amount) || amount <= 0) {
 				return;
 			}
-			let totalCost = Math.round((offers[crop]?.pricePer || 0) * amount);
+			let totalCost = Math.round(
+				(offers[product]?.pricePer || 0) * amount,
+			);
 			if (totalCost > playerData.money) {
 				return;
 			}
@@ -254,7 +267,7 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 				body: JSON.stringify({
 					gameId: gameId,
 					targetId: playerId,
-					type: crop,
+					type: product,
 					num: amount,
 				}),
 				headers: {
@@ -265,13 +278,13 @@ async function renderTradeStand(container, playerId, gameId, availableCrops) {
 	);
 }
 
-function ingredientsToKey(ingredients) {
-	let components = [];
-	ingredients.forEach(function (ingredient) {
-		components.push(ingredient.name + "," + ingredient.count);
-	});
-	return components.sort().join(";");
-}
+// function ingredientsToKey(ingredients) {
+// 	let components = [];
+// 	ingredients.forEach(function (ingredient) {
+// 		components.push(ingredient.name + "," + ingredient.count);
+// 	});
+// 	return components.sort().join(";");
+// }
 
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
@@ -307,10 +320,10 @@ export async function renderElement(container, args) {
 					</div>
 				</div>
 				<div class="border-4 p-2">
-					<h3 class="box-heading w-90 text-center">Crops</h3>
+					<h3 class="box-heading w-90 text-center">Products</h3>
 					<div
 						class="grid-rows-auto grid w-90 grid-cols-6 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
-						id="crops"
+						id="products"
 					></div>
 				</div>
 			</div>
@@ -335,11 +348,11 @@ export async function renderElement(container, args) {
 				</div>
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Blenders</h3>
-					<select id="blenderSelect"></select>
+					<!-- <select id="blenderSelect"></select>
 					<p
 						>Time until all finished:
 						<span id="blenderFinishTime"></span
-					></p>
+					></p> -->
 					<div
 						><button
 							class="overlay-button"
@@ -421,25 +434,26 @@ export async function renderElement(container, args) {
 			id="recipebookOverlay"
 		>
 			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
+				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
 			>
 				<h3 class="text-center">Recipebook</h3>
                 <input type="text" id="recipebookSearch" class="w-full"/>
-				<div class="w-full h-[90%] flex flex-col" id="recipebook">
+                <p>Click a recipe to select it.</p>
+				<div class="w-full h-[90%]" id="recipebook">
                     <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll h-[95%]">
                     </div>
-                    <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start">
-                        <div>
-                            <label>Blender to send to: </label>
-                            <input type="number" min="0" id="sendBlenderId"></input>
-                        </div>
-                        <div>
-                            <label>Recipe multiplier: </label>
-                            <input type="number" min="1" id="recipeMultiplier"></input>
-                        </div>
-                        <button class="justify-self-end ml-auto" id="blendButton">Blend!</button>
-                    </div>
 				</div>
+                <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start">
+                    <div>
+                        <label>Blender to send to: </label>
+                        <input type="number" min="0" id="sendBlenderId"></input>
+                    </div>
+                    <div>
+                        <label>Recipe multiplier: </label>
+                        <input type="number" min="1" id="recipeMultiplier"></input>
+                    </div>
+                    <button class="justify-self-end ml-auto border-2 p-1" id="blendButton">Blend!</button>
+                </div>
 			</div>
 		</div>
         <div
@@ -525,7 +539,9 @@ export async function renderElement(container, args) {
 				</div>
 			</div>`;
 			console.log(recipebook.children[0]);
-			render(recipeElement, recipebook.children[0]);
+			let tempContainer = document.createElement("div");
+			render(recipeElement, tempContainer);
+			recipebook.children[0].appendChild(tempContainer.children[0]);
 			let el =
 				recipebook.children[0].children[
 					recipebook.children[0].children.length - 1
@@ -549,7 +565,7 @@ export async function renderElement(container, args) {
 				}
 				let ingredientElement = html`<div
 					class="border-2"
-					style="background-image: url('/crops/${ingredient.name}.png');"
+					style="background-image: url('/products/${ingredient.name}.png');"
 				>
 					<p class="absolute right-1 bottom-0 text-sm">
 						${ingredient.count}
@@ -586,7 +602,7 @@ export async function renderElement(container, args) {
 				resultsAdded = true;
 				let resultElement = html`<div
 					class="border-2"
-					style="background-image: url('/crops/${result.name}.png');"
+					style="background-image: url('/products/${result.name}.png');"
 				>
 					<p class="absolute right-1 bottom-0 text-sm">
 						${result.count}
@@ -697,22 +713,22 @@ export async function renderElement(container, args) {
 				multiplier = Math.floor(180 / recipeData.time);
 			}
 			if (playerData.money < recipeData.cost * multiplier) {
-				multiplier = Math.floor(recipeData.cost / playerData.money);
+				multiplier = Math.floor(playerData.money / recipeData.cost);
 			}
 			recipeData.ingredients.forEach((ingredient) => {
 				if (
-					playerData.crops[ingredient.name] <
+					playerData.products[ingredient.name] <
 					ingredient.count * multiplier
 				) {
 					multiplier = Math.floor(
-						uto0(playerData.crops[ingredient.name]) /
+						uto0(playerData.products[ingredient.name]) /
 							ingredient.count,
 					);
 				}
 			});
-			if (multiplier < 1) {
-				multiplier = 1;
-			}
+			// if (multiplier < 1) {
+			// 	multiplier = 1;
+			// }
 			multiplierInput.value = multiplier;
 		});
 		blendButton.addEventListener("click", function () {
@@ -779,7 +795,7 @@ export async function renderElement(container, args) {
 	let bundleProperty = gameDocData.specialUpgradeBundle;
 
 	gameDocData = {
-		availableCrops: gameDocData.availableCrops,
+		availableProducts: gameDocData.availableProducts,
 		currentRound: gameDocData.currentRound,
 		endTimestamp: gameDocData.endTimestamp,
 		plotHeight: gameDocData.plotHeight,
@@ -803,7 +819,7 @@ export async function renderElement(container, args) {
 		});
 	}
 
-	var availableCrops = gameDocData.availableCrops;
+	var availableProducts = gameDocData.availableProducts;
 	var timer = document.getElementById("timer");
 	setInterval(function () {
 		let seconds = Math.ceil((gameDocData.endTimestamp - Date.now()) / 1000);
@@ -887,29 +903,29 @@ export async function renderElement(container, args) {
 	})();
 
 	var seedButtons = {};
-	var cropDisplays = {};
+	var productDisplays = {};
 	let selectedSeed = "";
-	function cropUtilityFunction(num, max) {
+	function productUtilityFunction(num, max) {
 		return (
 			(((max + max - Math.min(num, max) + 1) * num) / (max * (max + 1))) *
 			100
 		);
 	}
-	Object.keys(availableCrops).forEach((crop) => {
-		let cropContainer = document.createElement("div");
-		cropContainer.style.backgroundImage = `url('/crops/${crop}.png')`;
-		let cropContent = html`<p class="absolute top-0 right-1 text-sm">
-				≤${uto0(gameDocData.availableCrops[crop].maxScored)}
+	Object.keys(availableProducts).forEach((product) => {
+		let productContainer = document.createElement("div");
+		productContainer.style.backgroundImage = `url('/products/${product}.png')`;
+		let productContent = html`<p class="absolute top-0 right-1 text-sm">
+				≤${uto0(gameDocData.availableProducts[product].maxScored)}
 			</p>
 			<p class="absolute right-1 bottom-0 text-sm">
-				${uto0(playerData.crops[crop])}
+				${uto0(playerData.products[product])}
 			</p>`;
 		///HERE
-		document.getElementById("crops").appendChild(cropContainer);
-		cropDisplays[crop] = cropContainer;
-		render(cropContent, cropContainer);
+		document.getElementById("products").appendChild(productContainer);
+		productDisplays[product] = productContainer;
+		render(productContent, productContainer);
 
-		cropContainer.addEventListener("mouseenter", function () {
+		productContainer.addEventListener("mouseenter", function () {
 			tooltip.numHover++;
 			if (tooltip.numHover == 1) {
 				tooltip.element.classList.remove("!hidden");
@@ -917,7 +933,8 @@ export async function renderElement(container, args) {
 			let harvestSeasons = [];
 			for (let i = 0; i < 4; i++) {
 				if (
-					(gameDocData.availableCrops[crop].seasonsMap & (1 << i)) >
+					(gameDocData.availableProducts[product].seasonsMap &
+						(1 << i)) >
 					0
 				) {
 					harvestSeasons.push(
@@ -925,44 +942,65 @@ export async function renderElement(container, args) {
 					);
 				}
 			}
-			let cropUtility = cropUtilityFunction(
-				uto0(playerData.crops[crop]),
-				gameDocData.availableCrops[crop].maxScored,
+			let productUtility = productUtilityFunction(
+				uto0(playerData.products[product]),
+				gameDocData.availableProducts[product].maxScored,
 			);
-			let cropInfo = html`<p>Crops of <span>${crop}</span>.</p>
-				<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
-				<p>
-					Takes a minimum of
-					<span
-						>${" " +
-						gameDocData.availableCrops[crop].minSeasons +
-						" "}</span
-					>
-					seasons to grow.
-				</p>
-				<p>
-					A maximum of
-					<span
-						>${" " +
-						gameDocData.availableCrops[crop].maxScored +
-						" "}</span
-					>
-					crops give utility.
-				</p>
-				<p>
-					You harvest
-					<span
-						>${" " + playerData.cropEfficiencies[crop] + " "}</span
-					>
-					crops per one seed.
-				</p>
-				<p>
-					Your current utility from this crop is
-					<span>${" " + cropUtility.toFixed(3)}</span>.
-				</p>`;
-			render(cropInfo, tooltip.element);
+			let productInfo;
+			if (gameDocData.availableProducts[product].isCrop) {
+				productInfo = html`<p>Crops of <span>${product}</span>.</p>
+					<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+					<p>
+						Takes a minimum of
+						<span
+							>${" " +
+							gameDocData.availableProducts[product].minSeasons +
+							" "}</span
+						>
+						seasons to grow.
+					</p>
+					<p>
+						A maximum of
+						<span
+							>${" " +
+							gameDocData.availableProducts[product].maxScored +
+							" "}</span
+						>
+						crops give utility.
+					</p>
+					<p>
+						You harvest
+						<span
+							>${" " +
+							playerData.cropEfficiencies[product] +
+							" "}</span
+						>
+						crops per one seed.
+					</p>
+					<p>
+						Your current utility from this crop is
+						<span>${" " + productUtility.toFixed(3)}</span>.
+					</p>`;
+			} else {
+				productInfo = html`<p>Products of <span>${product}</span>.</p>
+					<p>
+						A maximum of
+						<span
+							>${" " +
+							gameDocData.availableProducts[product].maxScored +
+							" "}</span
+						>
+						products give utility.
+					</p>
+					<p>
+						Your current utility from this product is
+						<span>${" " + productUtility.toFixed(3)}</span>.
+					</p>`;
+			}
+
+			render(productInfo, tooltip.element);
 		});
-		cropContainer.addEventListener("mouseleave", function () {
+		productContainer.addEventListener("mouseleave", function () {
 			tooltip.numHover--;
 			if (tooltip.numHover == 0) {
 				tooltip.element.classList.add("!hidden");
@@ -970,98 +1008,105 @@ export async function renderElement(container, args) {
 		});
 
 		// Create seed button
-		let seedContainer = document.createElement("div");
-		seedContainer.style.backgroundImage = `url('/crops/${crop}.png')`;
-		let seedContent = html`<p class="absolute top-0 right-1 text-sm">+1</p>
-			<p class="absolute right-1 bottom-0 text-sm">
-				${uto0(playerData.seeds[crop])}
-			</p>`;
-		document.getElementById("seeds").appendChild(seedContainer);
-		render(seedContent, seedContainer);
-		seedContainer.addEventListener("click", (e) => {
-			if (
-				gameDocData.roundSection != "Planting" ||
-				gameDocData.currentRound == 0
-			) {
-				return;
-			}
-			if (uto0(playerData.seeds[crop]) == 0) {
-				return;
-			}
-			if (selectedSeed != "") {
-				seedButtons[selectedSeed].style.borderWidth = "1px";
-			}
-			if (selectedSeed == crop) {
-				selectedSeed = "";
-			} else {
-				selectedSeed = crop;
-				seedButtons[selectedSeed].style.borderWidth = "3px";
-			}
-		});
-		seedButtons[crop] = seedContainer;
-		seedContainer.addEventListener("mouseenter", function () {
-			tooltip.numHover++;
-			if (tooltip.numHover == 1) {
-				tooltip.element.classList.remove("!hidden");
-			}
-			let harvestSeasons = [];
-			for (let i = 0; i < 4; i++) {
-				if (
-					(gameDocData.availableCrops[crop].seasonsMap & (1 << i)) >
-					0
-				) {
-					harvestSeasons.push(
-						["Spring", "Summer", "Fall", "Winter"][i],
-					);
-				}
-			}
-			let cropUtility = cropUtilityFunction(
-				uto0(playerData.crops[crop]),
-				gameDocData.availableCrops[crop].maxScored,
-			);
-			let cropInfo = html`<p>Seeds of <span>${crop}</span>.</p>
-				<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
-				<p>
-					Takes a minimum of
-					<span
-						>${" " +
-						gameDocData.availableCrops[crop].minSeasons +
-						" "}</span
-					>
-					seasons to grow.
-				</p>
-				<p>
-					A maximum of
-					<span
-						>${" " +
-						gameDocData.availableCrops[crop].maxScored +
-						" "}</span
-					>
-					crops give utility.
-				</p>
-				<p>
-					You harvest
-					<span
-						>${" " + playerData.cropEfficiencies[crop] + " "}</span
-					>
-					crops per one seed.
-				</p>
-				<p>
-					Your current utility from this crop is
-					<span>${" " + cropUtility.toFixed(3)}</span>.
+		if (gameDocData.availableProducts[product].isCrop) {
+			let seedContainer = document.createElement("div");
+			seedContainer.style.backgroundImage = `url('/products/${product}.png')`;
+			let seedContent = html`<p class="absolute top-0 right-1 text-sm"
+					>+1</p
+				>
+				<p class="absolute right-1 bottom-0 text-sm">
+					${uto0(playerData.seeds[product])}
 				</p>`;
-			render(cropInfo, tooltip.element);
-		});
-		seedContainer.addEventListener("mouseleave", function () {
-			tooltip.numHover--;
-			if (tooltip.numHover == 0) {
-				tooltip.element.classList.add("!hidden");
-			}
-		});
+			document.getElementById("seeds").appendChild(seedContainer);
+			render(seedContent, seedContainer);
+			seedContainer.addEventListener("click", (e) => {
+				if (
+					gameDocData.roundSection != "Planting" ||
+					gameDocData.currentRound == 0
+				) {
+					return;
+				}
+				if (uto0(playerData.seeds[product]) == 0) {
+					return;
+				}
+				if (selectedSeed != "") {
+					seedButtons[selectedSeed].style.borderWidth = "1px";
+				}
+				if (selectedSeed == product) {
+					selectedSeed = "";
+				} else {
+					selectedSeed = product;
+					seedButtons[selectedSeed].style.borderWidth = "3px";
+				}
+			});
+			seedButtons[product] = seedContainer;
+			seedContainer.addEventListener("mouseenter", function () {
+				tooltip.numHover++;
+				if (tooltip.numHover == 1) {
+					tooltip.element.classList.remove("!hidden");
+				}
+				let harvestSeasons = [];
+				for (let i = 0; i < 4; i++) {
+					if (
+						(gameDocData.availableProducts[product].seasonsMap &
+							(1 << i)) >
+						0
+					) {
+						harvestSeasons.push(
+							["Spring", "Summer", "Fall", "Winter"][i],
+						);
+					}
+				}
+				let productUtility = productUtilityFunction(
+					uto0(playerData.products[product]),
+					gameDocData.availableProducts[product].maxScored,
+				);
+				let productInfo = html`<p>Seeds of <span>${product}</span>.</p>
+					<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+					<p>
+						Takes a minimum of
+						<span
+							>${" " +
+							gameDocData.availableProducts[product].minSeasons +
+							" "}</span
+						>
+						seasons to grow.
+					</p>
+					<p>
+						A maximum of
+						<span
+							>${" " +
+							gameDocData.availableProducts[product].maxScored +
+							" "}</span
+						>
+						products give utility.
+					</p>
+					<p>
+						You harvest
+						<span
+							>${" " +
+							playerData.cropEfficiencies[product] +
+							" "}</span
+						>
+						crops per one seed.
+					</p>
+					<p>
+						Your current utility from this product is
+						<span>${" " + productUtility.toFixed(3)}</span>.
+					</p>`;
+				render(productInfo, tooltip.element);
+			});
+			seedContainer.addEventListener("mouseleave", function () {
+				tooltip.numHover--;
+				if (tooltip.numHover == 0) {
+					tooltip.element.classList.add("!hidden");
+				}
+			});
+		}
 
 		// Create offering input
 		const offeringDiv = html` <label class="mr-2 whitespace-nowrap"
-				>${crop}:</label
+				>${product}:</label
 			>
 			<input
 				type="number"
@@ -1074,9 +1119,9 @@ export async function renderElement(container, args) {
 		const offeringContainer = document.createElement("div");
 		render(offeringDiv, offeringContainer);
 		offeringContainer.children[1].value =
-			playerData.offers[crop]?.num || "";
+			playerData.offers[product]?.num || "";
 		offeringContainer.children[2].value =
-			playerData.offers[crop]?.pricePer || "";
+			playerData.offers[product]?.pricePer || "";
 		offeringContainer.children[1].addEventListener("input", (e) => {
 			if (
 				gameDocData.roundSection == "Trading" ||
@@ -1087,21 +1132,21 @@ export async function renderElement(container, args) {
 			}
 			if (
 				parseInt(offeringContainer.children[1].value) >
-				uto0(playerData.crops[crop])
+				uto0(playerData.products[product])
 			) {
 				offeringContainer.children[1].value = uto0(
-					playerData.crops[crop],
+					playerData.products[product],
 				);
 			}
 			if (!(parseInt(offeringContainer.children[1].value) >= 0)) {
 				offeringContainer.children[1].value = "";
 			}
-			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
+			fetch("https://api.crop-trade-sim.physictype.dev/offerProduct", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
 					gameId: args["gameId"],
-					crop: crop,
+					product: product,
 					num: parseInt(offeringContainer.children[1].value) || 0,
 					price: parseFloat(offeringContainer.children[2].value) || 0,
 				}),
@@ -1122,12 +1167,12 @@ export async function renderElement(container, args) {
 			if (!(parseInt(offeringContainer.children[2].value) >= 0)) {
 				offeringContainer.children[2].value = "";
 			}
-			fetch("https://api.crop-trade-sim.physictype.dev/offerCrop", {
+			fetch("https://api.crop-trade-sim.physictype.dev/offerProduct", {
 				method: "POST",
 				credentials: "include",
 				body: JSON.stringify({
 					gameId: args["gameId"],
-					crop: crop,
+					product: product,
 					num: parseInt(offeringContainer.children[1].value) || 0,
 					price: parseFloat(offeringContainer.children[2].value) || 0,
 				}),
@@ -1139,92 +1184,106 @@ export async function renderElement(container, args) {
 		document.getElementById("offers").appendChild(offeringContainer);
 
 		// Create marketplace seed row
-		let cropRow = html`<div class="flex h-20 w-full gap-10">
-			<div class="text-center">
-				<div
-					class="h-20 w-20 bg-contain bg-no-repeat"
-					style="background-image: url('/crops/${crop}.png');"
-				></div>
-				<p>${crop}</p>
-			</div>
-			<div>
-				<p>Harvest in:</p>
-				<p>Minimum seasons: ${availableCrops[crop].minSeasons}</p>
-				<p>Maximum scored: ${availableCrops[crop].max}</p>
-			</div>
-			<div class="flex gap-2">
-				<div>
-					<input class="w-30" type="number" min="0" />
-					<p>Total Cost: <span>0</span></p>
-					<p>
-						Price per:
-						<span>${availableCrops[crop].basePrice}</span>
-					</p>
+		if (gameDocData.availableProducts[product].isCrop) {
+			let cropRow = html`<div class="flex h-20 w-full gap-10">
+				<div class="text-center">
+					<div
+						class="h-20 w-20 bg-contain bg-no-repeat"
+						style="background-image: url('/products/${product}.png');"
+					></div>
+					<p>${product}</p>
 				</div>
-				<button class="rounded bg-blue-500 px-4 py-2 text-white">
-					Buy
-				</button>
-			</div>
-		</div>`;
-		let temp = document.createElement("div");
-		render(cropRow, temp);
-		let buyFields = temp.children[0].children[2].children[0];
-		buyFields.children[0].addEventListener("input", (e) => {
-			let amount = parseInt(buyFields.children[0].value);
-			if (!(amount >= 0)) {
-				amount = 0;
-				buyFields.children[0].value = "";
-			}
-			let totalCost = Math.round(
-				availableCrops[crop].basePrice * Math.pow(amount, 0.9),
-			);
-			if (totalCost > playerData.money) {
-				amount = Math.floor(
-					Math.pow(
-						playerData.money / availableCrops[crop].basePrice,
-						1 / 0.9,
-					),
+				<div>
+					<p>Harvest in:</p>
+					<p
+						>Minimum seasons:
+						${availableProducts[product].minSeasons}</p
+					>
+					<p>Maximum scored: ${availableProducts[product].max}</p>
+				</div>
+				<div class="flex gap-2">
+					<div>
+						<input class="w-30" type="number" min="0" />
+						<p>Total Cost: <span>0</span></p>
+						<p>
+							Price per:
+							<span>${availableProducts[product].basePrice}</span>
+						</p>
+					</div>
+					<button class="rounded bg-blue-500 px-4 py-2 text-white">
+						Buy
+					</button>
+				</div>
+			</div>`;
+			let temp = document.createElement("div");
+			render(cropRow, temp);
+			let buyFields = temp.children[0].children[2].children[0];
+			buyFields.children[0].addEventListener("input", (e) => {
+				let amount = parseInt(buyFields.children[0].value);
+				if (!(amount >= 0)) {
+					amount = 0;
+					buyFields.children[0].value = "";
+				}
+				let totalCost = Math.round(
+					availableProducts[product].basePrice *
+						Math.pow(amount, 0.9),
 				);
-				buyFields.children[0].value = amount;
-				totalCost = Math.round(
-					availableCrops[crop].basePrice * Math.pow(amount, 0.9),
-				);
-			}
-			let pricePer = totalCost / amount || availableCrops[crop].basePrice;
-			buyFields.children[1].children[0].innerText = totalCost;
-			buyFields.children[2].children[0].innerText = pricePer.toFixed(2);
-		});
-		let buyButton = temp.children[0].children[2].children[1];
-		buyButton.addEventListener("click", (e) => {
-			if (gameDocData.currentRound == 0) {
-				return;
-			}
-			let amount = parseInt(buyFields.children[0].value);
-			if (isNaN(amount) || amount <= 0) {
-				return;
-			}
-			let totalCost = Math.round(
-				availableCrops[crop].basePrice * Math.pow(amount, 0.9),
-			);
-			playerData.money -= totalCost;
-			playerData.seeds[crop] = uto0(playerData.seeds[crop]) + amount;
-			buyFields.children[0].value = 0;
-			buyFields.children[1].children[0].innerText = 0;
-			buyFields.children[2].children[0].innerText = 0;
-			fetch("https://api.crop-trade-sim.physictype.dev/buySeed", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: args["gameId"],
-					seed: crop,
-					count: amount,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
-				},
+				if (totalCost > playerData.money) {
+					amount = Math.floor(
+						Math.pow(
+							playerData.money /
+								availableProducts[product].basePrice,
+							1 / 0.9,
+						),
+					);
+					buyFields.children[0].value = amount;
+					totalCost = Math.round(
+						availableProducts[product].basePrice *
+							Math.pow(amount, 0.9),
+					);
+				}
+				let pricePer =
+					totalCost / amount || availableProducts[product].basePrice;
+				buyFields.children[1].children[0].innerText = totalCost;
+				buyFields.children[2].children[0].innerText =
+					pricePer.toFixed(2);
 			});
-		});
-		document.getElementById("marketplace").appendChild(temp.children[0]);
+			let buyButton = temp.children[0].children[2].children[1];
+			buyButton.addEventListener("click", (e) => {
+				if (gameDocData.currentRound == 0) {
+					return;
+				}
+				let amount = parseInt(buyFields.children[0].value);
+				if (isNaN(amount) || amount <= 0) {
+					return;
+				}
+				let totalCost = Math.round(
+					availableProducts[product].basePrice *
+						Math.pow(amount, 0.9),
+				);
+				playerData.money -= totalCost;
+				playerData.seeds[product] =
+					uto0(playerData.seeds[product]) + amount;
+				buyFields.children[0].value = 0;
+				buyFields.children[1].children[0].innerText = 0;
+				buyFields.children[2].children[0].innerText = 0;
+				fetch("https://api.crop-trade-sim.physictype.dev/buySeed", {
+					method: "POST",
+					credentials: "include",
+					body: JSON.stringify({
+						gameId: args["gameId"],
+						seed: product,
+						count: amount,
+					}),
+					headers: {
+						"Content-type": "application/json; charset=UTF-8",
+					},
+				});
+			});
+			document
+				.getElementById("marketplace")
+				.appendChild(temp.children[0]);
+		}
 
 		// Create trading stand
 	});
@@ -1290,10 +1349,10 @@ export async function renderElement(container, args) {
 		_money: playerData.money,
 		_plotWidth: playerData.plotWidth,
 		_plotHeight: playerData.plotHeight,
-		crops: new Proxy(playerData.crops, {
+		products: new Proxy(playerData.products, {
 			set(target, prop, value) {
-				if (Object.keys(gameDocData.availableCrops).includes(prop)) {
-					cropDisplays[prop].children[1].innerText = uto0(value);
+				if (Object.keys(gameDocData.availableProducts).includes(prop)) {
+					productDisplays[prop].children[1].innerText = uto0(value);
 					// TODO: for now
 				}
 				target[prop] = uto0(value);
@@ -1316,7 +1375,7 @@ export async function renderElement(container, args) {
 					return false;
 				}
 				plot.children[prop].style.backgroundImage =
-					"url('/crops/" + value.type + ".png')";
+					"url('/products/" + value.type + ".png')";
 				target[prop] = value;
 				return true;
 			},
@@ -1420,9 +1479,10 @@ export async function renderElement(container, args) {
 			return;
 		}
 		plot.children[key].style.backgroundImage =
-			"url('/crops/" + playerData.plot[key].type + ".png')";
+			"url('/products/" + playerData.plot[key].type + ".png')";
 	});
-	Object.keys(gameDocData.availableCrops).forEach((key) => {
+	Object.keys(gameDocData.availableProducts).forEach((key) => {
+		if (!gameDocData.availableProducts[key].isCrop) return;
 		seedButtons[key].children[0].innerText =
 			"+" + uto0(playerData.cropEfficiencies[key]);
 		seedButtons[key].children[1].innerText = uto0(playerData.seeds[key]);
@@ -1437,7 +1497,7 @@ export async function renderElement(container, args) {
 				document.getElementById("tradingStands"),
 				doc.id,
 				args["gameId"],
-				availableCrops,
+				availableProducts,
 			);
 		});
 	});
@@ -1460,7 +1520,7 @@ export async function renderElement(container, args) {
 			data.roundSection == "Trading"
 		) {
 			waitingPlayerUpdate = true;
-			gameDocData.availableCrops = data.availableCrops;
+			gameDocData.availableProducts = data.availableProducts;
 			gameDocData.currentRound = data.currentRound;
 			gameDocData.endTimestamp = data.endTimestamp;
 			gameDocData.plotHeight = data.plotHeight;
@@ -1513,8 +1573,8 @@ export async function renderElement(container, args) {
 			);
 		}
 		data = applyUpgradeBundles(data, gameDocData);
-		Object.keys(data.crops).forEach((key) => {
-			playerData.crops[key] = data.crops[key];
+		Object.keys(data.products).forEach((key) => {
+			playerData.products[key] = data.products[key];
 		});
 		if (
 			timer.innerText == "0:00" ||
