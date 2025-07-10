@@ -446,13 +446,18 @@ export async function renderElement(container, args) {
                 <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start">
                     <div>
                         <label>Blender to send to: </label>
-                        <input type="number" min="0" id="sendBlenderId"></input>
+                        <input type="number" min="0" id="sendBlenderId" value="1"></input>
                     </div>
                     <div>
                         <label>Recipe multiplier: </label>
                         <input type="number" min="1" id="recipeMultiplier"></input>
                     </div>
-                    <button class="justify-self-end ml-auto border-2 p-1" id="blendButton">Blend!</button>
+                    <div class="justify-self-end ml-auto">
+                        <p>
+                            Time until finish: <span id="blenderFinishTimer">0:00</span>
+                        </p>
+                    </div>
+                    <button class="border-2 p-1" id="blendButton">Blend!</button>
                 </div>
 			</div>
 		</div>
@@ -519,10 +524,15 @@ export async function renderElement(container, args) {
 	document.getElementById("stage").innerText = gameDocData.roundSection;
 
 	let recipebook = document.getElementById("recipebook");
-	let recipesSnapshot = null;
+	// let recipesMap = {};
+	let filterInput = document.getElementById("recipebookSearch");
+	let blenderIdInput = document.getElementById("sendBlenderId");
+	let multiplierInput = document.getElementById("recipeMultiplier");
+	let blendButton = document.getElementById("blendButton");
+	let currentSelectedRecipe = -1;
+	let recipeIds = [];
+	let recipes = [];
 	getDocs(collection(firestore, "recipes")).then(function (snapshot) {
-		recipesSnapshot = snapshot;
-		let currentSelected = -1;
 		snapshot.docs.forEach(function (doc) {
 			console.log(doc);
 			let data = doc.data();
@@ -578,8 +588,10 @@ export async function renderElement(container, args) {
 						tooltip.element.classList.remove("!hidden");
 					}
 					tooltip.numHover++;
-					tooltip.element.innerText =
-						ingredient.count + " x " + ingredient.name;
+					render(
+						html`${ingredient.count} x ${ingredient.name}`,
+						tooltip.element,
+					);
 				});
 				div.children[0].addEventListener("mouseleave", function () {
 					if (tooltip.numHover == 1) {
@@ -615,8 +627,10 @@ export async function renderElement(container, args) {
 						tooltip.element.classList.remove("!hidden");
 					}
 					tooltip.numHover++;
-					tooltip.element.innerText =
-						result.count + " x " + result.name;
+					render(
+						html`${result.count} x ${result.name}`,
+						tooltip.element,
+					);
 				});
 				div.children[0].addEventListener("mouseleave", function () {
 					if (tooltip.numHover == 1) {
@@ -629,24 +643,21 @@ export async function renderElement(container, args) {
 			let i = recipebook.children[0].children.length - 1;
 			el.addEventListener("click", function () {
 				recipebook.children[0].children[i].classList.add("bg-gray-100");
-				if (currentSelected != -1) {
+				if (currentSelectedRecipe != -1) {
 					recipebook.children[0].children[
-						currentSelected
+						currentSelectedRecipe
 					].classList.remove("bg-gray-100");
 				}
-				if (currentSelected == i) {
-					currentSelected = -1;
+				if (currentSelectedRecipe == i) {
+					currentSelectedRecipe = -1;
 				} else {
-					currentSelected = i;
+					currentSelectedRecipe = i;
 				}
 			});
 		});
-		let ids = snapshot.docs.map((doc) => doc.id);
-		let docsData = snapshot.docs.map((doc) => doc.data());
-		let filterInput = document.getElementById("recipebookSearch");
-		let blenderIdInput = document.getElementById("sendBlenderId");
-		let multiplierInput = document.getElementById("recipeMultiplier");
-		let blendButton = document.getElementById("blendButton");
+		recipeIds = snapshot.docs.map((doc) => doc.id);
+		recipes = snapshot.docs.map((doc) => doc.data());
+
 		filterInput.addEventListener("input", function () {
 			let filterValues = filterInput.value.split(",");
 			for (let i = 0; i < snapshot.docs.length; i++) {
@@ -656,7 +667,7 @@ export async function renderElement(container, args) {
 						return;
 					}
 					let found = false;
-					docsData[i].ingredients.forEach((ingredient) => {
+					recipes[i].ingredients.forEach((ingredient) => {
 						if (found) {
 							return;
 						}
@@ -667,7 +678,7 @@ export async function renderElement(container, args) {
 					if (found == true) {
 						return;
 					}
-					docsData[i].results.forEach((result) => {
+					recipes[i].results.forEach((result) => {
 						if (found) {
 							return;
 						}
@@ -701,14 +712,14 @@ export async function renderElement(container, args) {
 			}
 		});
 		multiplierInput.addEventListener("input", function () {
-			if (currentSelected == -1) {
+			if (currentSelectedRecipe == -1) {
 				multiplierInput.value = "";
 			}
 			if (multiplierInput.value == "") {
 				return;
 			}
 			let multiplier = parseInt(multiplierInput.value);
-			let recipeData = docsData[currentSelected];
+			let recipeData = recipes[currentSelectedRecipe];
 			if (recipeData.time * multiplier > 180) {
 				multiplier = Math.floor(180 / recipeData.time);
 			}
@@ -717,7 +728,7 @@ export async function renderElement(container, args) {
 			}
 			recipeData.ingredients.forEach((ingredient) => {
 				if (
-					playerData.products[ingredient.name] <
+					uto0(playerData.products[ingredient.name]) <
 					ingredient.count * multiplier
 				) {
 					multiplier = Math.floor(
@@ -732,7 +743,7 @@ export async function renderElement(container, args) {
 			multiplierInput.value = multiplier;
 		});
 		blendButton.addEventListener("click", function () {
-			if (currentSelected == -1) {
+			if (currentSelectedRecipe == -1) {
 				return;
 			}
 			if (multiplierInput.value == "" || blenderIdInput.value == "") {
@@ -744,13 +755,14 @@ export async function renderElement(container, args) {
 				body: JSON.stringify({
 					gameId: args["gameId"],
 					blenderId: blenderIdInput.value - 1,
-					recipeId: ids[currentSelected],
+					recipeId: recipeIds[currentSelectedRecipe],
 					count: multiplierInput.value,
 				}),
 				headers: {
 					"Content-type": "application/json; charset=UTF-8",
 				},
 			});
+			multiplierInput.value = "";
 		});
 	});
 
@@ -1501,6 +1513,61 @@ export async function renderElement(container, args) {
 			);
 		});
 	});
+
+	// where to move this
+	let blenderEndTimestamps = [0];
+	let blenderRef = collection(
+		firestore,
+		"games",
+		args["gameId"],
+		"players",
+		args["playerId"],
+		"blenders",
+	);
+
+	onSnapshot(blenderRef, (snap) => {
+		let replace = [];
+		snap.docs.forEach((doc) => {
+			let data = doc.data();
+			let currentTimestamp = data.endTimestamp;
+			data.queuedBlends.slice(1).forEach((blend) => {
+				currentTimestamp += recipesMap[blend.recipeId] * blend.count;
+			});
+			replace.push(currentTimestamp);
+		});
+		blenderEndTimestamps = replace;
+	});
+
+	let blenderFinishTimer = document.getElementById("blenderFinishTimer");
+
+	setInterval(function () {
+		let seconds =
+			blenderEndTimestamps[parseInt(blenderIdInput.value) - 1] -
+			Date.now();
+		if (isNaN(seconds)) {
+			seconds = 0;
+		}
+		if (seconds < 0) {
+			seconds = 0;
+		}
+		if (currentSelectedRecipe != -1 && multiplierInput.value != "") {
+			seconds +=
+				parseInt(multiplierInput.value) *
+				recipes[currentSelectedRecipe].time *
+				1000;
+		}
+		seconds = Math.ceil(seconds / 1000);
+		if (seconds <= 10) {
+			blenderFinishTimer.style.color = "red";
+		} else {
+			blenderFinishTimer.style.color = "black";
+		}
+		blenderFinishTimer.innerText =
+			Math.floor(seconds / 60) +
+			":" +
+			(seconds % 60).toString().padStart(2, "0");
+	});
+
 	let waitingPlayerUpdate = false;
 	onSnapshot(gameDoc, (docSnap) => {
 		let data = docSnap.data();
