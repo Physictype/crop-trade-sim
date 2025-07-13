@@ -4,16 +4,20 @@
 	@apply rounded-xl border-2 p-1;
 } */
 
-.hide-nums::-webkit-outer-spin-button,
-.hide-nums::-webkit-inner-spin-button {
-	-webkit-appearance: none;
+::-webkit-outer-spin-button,
+::-webkit-inner-spin-button {
+	opacity: 0;
 	margin: 0;
+	-webkit-appearance: none;
+	/* -webkit-appearance: none;
+	margin: 0; */
 }
 
 /* Firefox */
-.hide-nums[type="number"] {
+/* input[type="number"] {
+	opacity: 1;
 	-moz-appearance: textfield;
-}
+} */
 
 .tooltip-opaque {
 	animation: tt-op-anim 0.5s forwards;
@@ -36,4 +40,7 @@
 	100% {
 		opacity: 70%;
 	}
+}
+input {
+	text-align: center;
 }

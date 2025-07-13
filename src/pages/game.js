@@ -330,10 +330,13 @@ export async function renderElement(container, args) {
 			<div class="flex w-90 flex-col items-center gap-1">
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Offers</h3>
-					<form
-						class="w-full [&>*]:flex [&>*]:items-center"
-						id="offers"
-					></form>
+                    <table class="m-2 w-full items-center p-2 text-center" id="offers">
+                        <tr>
+                            <td>Product</td>
+                            <td>Amount</td>
+                            <td>Price Per</td>
+                        </tr>
+                    </table>
 				</div>
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Trading</h3>
@@ -443,7 +446,7 @@ export async function renderElement(container, args) {
                     <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll h-[95%]">
                     </div>
 				</div>
-                <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start">
+                <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start [&>*]:content-center">
                     <div>
                         <label>Blender to send to: </label>
                         <input type="number" min="0" id="sendBlenderId" value="1"></input>
@@ -1117,82 +1120,157 @@ export async function renderElement(container, args) {
 		}
 
 		// Create offering input
-		const offeringDiv = html` <label class="mr-2 whitespace-nowrap"
-				>${product}:</label
+		const offeringEl = html`<td
+				><label class="mr-2 whitespace-nowrap"> ${product} </label></td
 			>
-			<input
-				type="number"
-				class="w-20 rounded border border-gray-300 px-2 py-1"
-			/>,
-			<input
-				type="number"
-				class="w-20 rounded border border-gray-300 px-2 py-1"
-			/>price per`;
-		const offeringContainer = document.createElement("div");
-		render(offeringDiv, offeringContainer);
-		offeringContainer.children[1].value =
+			<td><input type="number" class="w-20" placeholder="0" /></td>
+			<td><input type="number" class="w-20" placeholder="0" /></td
+			><td />`;
+		const offeringContainer = document.createElement("tr");
+		render(offeringEl, offeringContainer);
+		offeringContainer.children[1].children[0].value =
 			playerData.offers[product]?.num || "";
-		offeringContainer.children[2].value =
+		offeringContainer.children[2].children[0].value =
 			playerData.offers[product]?.pricePer || "";
-		offeringContainer.children[1].addEventListener("input", (e) => {
-			if (
-				gameDocData.roundSection == "Trading" ||
-				gameDocData.currentRound == 0
-			) {
-				offeringContainer.children[1].value = "";
-				return;
-			}
-			if (
-				parseInt(offeringContainer.children[1].value) >
-				uto0(playerData.products[product])
-			) {
-				offeringContainer.children[1].value = uto0(
-					playerData.products[product],
+		offeringContainer.children[1].children[0].addEventListener(
+			"input",
+			(e) => {
+				if (
+					gameDocData.roundSection != "Offering" ||
+					gameDocData.currentRound == 0
+				) {
+					offeringContainer.children[1].children[0].value =
+						playerData.offers[product]?.num || "";
+					return;
+				}
+				if (
+					parseInt(offeringContainer.children[1].children[0].value) >
+					uto0(playerData.products[product])
+				) {
+					offeringContainer.children[1].children[0].value = uto0(
+						playerData.products[product],
+					);
+				}
+				if (
+					!(
+						parseInt(
+							offeringContainer.children[1].children[0].value,
+						) >= 0
+					)
+				) {
+					offeringContainer.children[1].children[0].value =
+						playerData.offers[product]?.num || "";
+				}
+				if (
+					playerData.offers[product].num ==
+					uto0(
+						parseInt(
+							offeringContainer.children[1].children[0].value,
+						),
+					)
+				) {
+					return;
+				}
+				playerData.offers[product] = {
+					num: uto0(
+						parseInt(
+							offeringContainer.children[1].children[0].value,
+						),
+					),
+					pricePer: uto0(playerData.offers[product]?.pricePer),
+				};
+				fetch(
+					"https://api.crop-trade-sim.physictype.dev/offerProduct",
+					{
+						method: "POST",
+						credentials: "include",
+						body: JSON.stringify({
+							gameId: args["gameId"],
+							product: product,
+							num:
+								parseInt(
+									offeringContainer.children[1].children[0]
+										.value,
+								) || 0,
+							price:
+								parseFloat(
+									offeringContainer.children[2].children[0]
+										.value,
+								) || 0,
+						}),
+						headers: {
+							"Content-type": "application/json; charset=UTF-8",
+						},
+					},
 				);
-			}
-			if (!(parseInt(offeringContainer.children[1].value) >= 0)) {
-				offeringContainer.children[1].value = "";
-			}
-			fetch("https://api.crop-trade-sim.physictype.dev/offerProduct", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: args["gameId"],
-					product: product,
-					num: parseInt(offeringContainer.children[1].value) || 0,
-					price: parseFloat(offeringContainer.children[2].value) || 0,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
-				},
-			});
-		});
-		offeringContainer.children[2].addEventListener("input", (e) => {
-			if (
-				gameDocData.roundSection == "Trading" ||
-				gameDocData.currentRound == 0
-			) {
-				offeringContainer.children[2].value = "";
-				e.preventDefault();
-				return;
-			}
-			if (!(parseInt(offeringContainer.children[2].value) >= 0)) {
-				offeringContainer.children[2].value = "";
-			}
-			fetch("https://api.crop-trade-sim.physictype.dev/offerProduct", {
-				method: "POST",
-				credentials: "include",
-				body: JSON.stringify({
-					gameId: args["gameId"],
-					product: product,
-					num: parseInt(offeringContainer.children[1].value) || 0,
-					price: parseFloat(offeringContainer.children[2].value) || 0,
-				}),
-				headers: {
-					"Content-type": "application/json; charset=UTF-8",
-				},
-			});
-		});
+			},
+		);
+		offeringContainer.children[2].children[0].addEventListener(
+			"input",
+			(e) => {
+				if (
+					gameDocData.roundSection == "Trading" ||
+					gameDocData.currentRound == 0
+				) {
+					offeringContainer.children[2].children[0].value =
+						playerData.offers[product]?.pricePer || "";
+					e.preventDefault();
+					return;
+				}
+				if (
+					!(
+						parseInt(
+							offeringContainer.children[2].children[0].value,
+						) >= 0
+					)
+				) {
+					offeringContainer.children[2].children[0].value =
+						playerData.offers[product]?.pricePer || "";
+				}
+				if (
+					playerData.offers[product].pricePer ==
+					uto0(
+						parseInt(
+							offeringContainer.children[2].children[0].value,
+						),
+					)
+				) {
+					return;
+				}
+				playerData.offers[product] = {
+					pricePer: uto0(
+						parseInt(
+							offeringContainer.children[2].children[0].value,
+						),
+					),
+					num: uto0(playerData.offers[product]?.num),
+				};
+				fetch(
+					"https://api.crop-trade-sim.physictype.dev/offerProduct",
+					{
+						method: "POST",
+						credentials: "include",
+						body: JSON.stringify({
+							gameId: args["gameId"],
+							product: product,
+							num:
+								parseInt(
+									offeringContainer.children[1].children[0]
+										.value,
+								) || 0,
+							price:
+								parseFloat(
+									offeringContainer.children[2].children[0]
+										.value,
+								) || 0,
+						}),
+						headers: {
+							"Content-type": "application/json; charset=UTF-8",
+						},
+					},
+				);
+			},
+		);
 		document.getElementById("offers").appendChild(offeringContainer);
 
 		// Create marketplace seed row
@@ -1480,6 +1558,7 @@ export async function renderElement(container, args) {
 			plot.style.height = (600 / maxDim) * this.plotHeight + "px";
 		},
 		upgradeBundles: playerData.upgradeBundles,
+		offers: playerData.offers,
 	};
 
 	for (let i = 0; i < playerData.plotWidth * playerData.plotHeight; i++) {
