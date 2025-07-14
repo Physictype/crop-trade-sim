@@ -357,7 +357,10 @@ export async function renderElement(container, args) {
 						<span id="blenderFinishTime"></span
 					></p> -->
 					<div
-						><button
+						>
+                        <p>Blender <select id="blenderTimeSelect" class="blenderSelect"></select> will be finished in <span id="blenderTimer"></span>.</p>
+                        <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender">Buy Blender</button></p>
+                        <button
 							class="overlay-button"
 							data-pointer="recipebookOverlay"
 						>
@@ -449,7 +452,7 @@ export async function renderElement(container, args) {
                 <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start [&>*]:content-center">
                     <div>
                         <label>Blender to send to: </label>
-                        <input type="number" min="0" id="sendBlenderId" value="1"></input>
+                        <select id="sendBlenderId" class="blenderSelect"></select>
                     </div>
                     <div>
                         <label>Recipe multiplier: </label>
@@ -702,18 +705,11 @@ export async function renderElement(container, args) {
 				}
 			}
 		});
-		blenderIdInput.addEventListener("input", function () {
-			if (blenderIdInput.value == "") {
-				return;
-			}
-			if (parseInt(blenderIdInput.value) < 1) {
-				blenderIdInput.value = 1;
-			}
-			if (parseInt(blenderIdInput.value) > 1) {
-				// number of blenders
-				blenderIdInput.value = 1;
-			}
-		});
+		// blenderIdInput.addEventListener("input", function () {
+		// 	if (blenderIdInput.value == "") {
+		// 		return;
+
+		// });
 		multiplierInput.addEventListener("input", function () {
 			if (currentSelectedRecipe == -1) {
 				multiplierInput.value = "";
@@ -723,8 +719,8 @@ export async function renderElement(container, args) {
 			}
 			let multiplier = parseInt(multiplierInput.value);
 			let recipeData = recipes[currentSelectedRecipe];
-			if (recipeData.time * multiplier > 180) {
-				multiplier = Math.floor(180 / recipeData.time);
+			if (recipeData.time * multiplier > 1800) {
+				multiplier = Math.floor(1800 / recipeData.time);
 			}
 			if (playerData.money < recipeData.cost * multiplier) {
 				multiplier = Math.floor(playerData.money / recipeData.cost);
@@ -922,7 +918,8 @@ export async function renderElement(container, args) {
 	let selectedSeed = "";
 	function productUtilityFunction(num, max) {
 		return (
-			(((max + max - Math.min(num, max) + 1) * num) / (max * (max + 1))) *
+			(((max + max - Math.min(num, max) + 1) * Math.min(num, max)) /
+				(max * (max + 1))) *
 			100
 		);
 	}
@@ -1123,8 +1120,14 @@ export async function renderElement(container, args) {
 		const offeringEl = html`<td
 				><label class="mr-2 whitespace-nowrap"> ${product} </label></td
 			>
-			<td><input type="number" class="w-20" placeholder="0" /></td>
-			<td><input type="number" class="w-20" placeholder="0" /></td
+			<td
+				><input type="number" placeholder="0" class="w-20 text-center"
+			/></td>
+			<td
+				><input
+					type="number"
+					placeholder="0"
+					class="w-20 text-center" /></td
 			><td />`;
 		const offeringContainer = document.createElement("tr");
 		render(offeringEl, offeringContainer);
@@ -1604,17 +1607,36 @@ export async function renderElement(container, args) {
 		"blenders",
 	);
 
+	let createdBlenderOptions = false;
+	let blenderCostElement = document.getElementById("blenderCost");
 	onSnapshot(blenderRef, (snap) => {
 		let replace = [];
+		console.log(snap.docs.length);
 		snap.docs.forEach((doc) => {
 			let data = doc.data();
 			let currentTimestamp = data.endTimestamp;
 			data.queuedBlends.slice(1).forEach((blend) => {
-				currentTimestamp += recipesMap[blend.recipeId] * blend.count;
+				currentTimestamp +=
+					recipes[recipeIds.findIndex(blend.recipeId)] * blend.count;
 			});
 			replace.push(currentTimestamp);
 		});
 		blenderEndTimestamps = replace;
+		if (!createdBlenderOptions) {
+			createdBlenderOptions = true;
+			Array.from(
+				document.getElementsByClassName("blenderSelect"),
+			).forEach((el) => {
+				for (let i = 0; i < blenderEndTimestamps.length; i++) {
+					let option = document.createElement("option");
+					option.innerText = i + 1;
+					option.value = i + 1;
+					el.appendChild(option);
+				}
+			});
+		}
+		blenderCostElement.innerText =
+			20000 * Math.pow(15, blenderEndTimestamps.length);
 	});
 
 	let blenderFinishTimer = document.getElementById("blenderFinishTimer");
@@ -1642,6 +1664,30 @@ export async function renderElement(container, args) {
 			blenderFinishTimer.style.color = "black";
 		}
 		blenderFinishTimer.innerText =
+			Math.floor(seconds / 60) +
+			":" +
+			(seconds % 60).toString().padStart(2, "0");
+	});
+
+	let blenderTimer = document.getElementById("blenderTimer");
+	let blenderTimeSelect = document.getElementById("blenderTimeSelect");
+	setInterval(function () {
+		let seconds =
+			blenderEndTimestamps[parseInt(blenderTimeSelect.value) - 1] -
+			Date.now();
+		if (isNaN(seconds)) {
+			seconds = 0;
+		}
+		if (seconds < 0) {
+			seconds = 0;
+		}
+		seconds = Math.ceil(seconds / 1000);
+		if (seconds <= 10) {
+			blenderTimer.style.color = "red";
+		} else {
+			blenderTimer.style.color = "black";
+		}
+		blenderTimer.innerText =
 			Math.floor(seconds / 60) +
 			":" +
 			(seconds % 60).toString().padStart(2, "0");
@@ -1705,6 +1751,28 @@ export async function renderElement(container, args) {
 			}
 		}
 	});
+	document
+		.getElementById("buyBlender")
+		.addEventListener("click", function () {
+			fetch("https://api.crop-trade-sim.physictype.dev/buyBlender", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
+				},
+			});
+			Array.from(
+				document.getElementsByClassName("blenderSelect"),
+			).forEach((el) => {
+				let option = document.createElement("option");
+				option.innerText = el.children.length + 1;
+				option.value = el.children.length + 1;
+				el.appendChild(option);
+			});
+		});
 	onSnapshot(playerRef, (playerDocSnap) => {
 		let data = playerDocSnap.data();
 		if (data.upgradeBundles.length > playerData.upgradeBundles.length) {
