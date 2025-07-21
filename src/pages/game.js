@@ -305,10 +305,10 @@ export async function renderElement(container, args) {
 			></div>
 			<div class="flex flex-col gap-1">
 				<div class="border-4 p-2">
-					<h3 class="box-heading w-90 text-center">Seeds</h3>
+					<h3 class="box-heading w-75 text-center">Seeds</h3>
 					<div>
 						<div
-							class="grid-rows-auto grid w-90 grid-cols-6 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
+							class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
 							id="seeds"
 						></div>
 						<button
@@ -320,14 +320,14 @@ export async function renderElement(container, args) {
 					</div>
 				</div>
 				<div class="border-4 p-2">
-					<h3 class="box-heading w-90 text-center">Products</h3>
+					<h3 class="box-heading w-75 text-center">Products</h3>
 					<div
-						class="grid-rows-auto grid w-90 grid-cols-6 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
+						class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
 						id="products"
 					></div>
 				</div>
 			</div>
-			<div class="flex w-90 flex-col items-center gap-1">
+			<div class="flex w-75 flex-col items-center gap-1">
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Offers</h3>
                     <table class="m-2 w-full items-center p-2 text-center" id="offers">
@@ -358,14 +358,15 @@ export async function renderElement(container, args) {
 					></p> -->
 					<div
 						>
-                        <p>Blender <select id="blenderTimeSelect" class="blenderSelect"></select> will be finished in <span id="blenderTimer"></span>.</p>
-                        <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender">Buy Blender</button></p>
                         <button
 							class="overlay-button"
 							data-pointer="recipebookOverlay"
 						>
 							Open Recipebook
 						</button>
+                        <br/>
+                        <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender">Buy Blender</button></p>
+                        <p><em>Blender <select id="blenderTimeSelect" class="blenderSelect"></select> will be finished in <span id="blenderTimer"></span>.</em></p>
 					</div>
 				</div>
 				<div class="hidden w-full border-4 p-2" id="upgradeSection">
@@ -805,16 +806,17 @@ export async function renderElement(container, args) {
 
 	let bundleProperty = gameDocData.specialUpgradeBundle;
 
-	gameDocData = {
-		availableProducts: gameDocData.availableProducts,
-		currentRound: gameDocData.currentRound,
-		endTimestamp: gameDocData.endTimestamp,
-		plotHeight: gameDocData.plotHeight,
-		plotWidth: gameDocData.plotWidth,
-		roundSection: gameDocData.roundSection,
-		season: gameDocData.season,
-		specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
-	};
+	// gameDocData = {
+	// 	availableProducts: gameDocData.availableProducts,
+	// 	currentRound: gameDocData.currentRound,
+	// 	endTimestamp: gameDocData.endTimestamp,
+	// 	plotHeight: gameDocData.plotHeight,
+	// 	plotWidth: gameDocData.plotWidth,
+	// 	roundSection: gameDocData.roundSection,
+	// 	season: gameDocData.season,
+	// 	specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
+
+	// };
 	if (gameDocData.specialUpgradesEnabled) {
 		gameDocData.specialUpgradeBundle = new Proxy(bundleProperty, {
 			set(target, prop, value) {
@@ -916,12 +918,23 @@ export async function renderElement(container, args) {
 	var seedButtons = {};
 	var productDisplays = {};
 	let selectedSeed = "";
-	function productUtilityFunction(num, max) {
-		return (
-			(((max + max - Math.min(num, max) + 1) * Math.min(num, max)) /
-				(max * (max + 1))) *
-			100
-		);
+	function productUtilityDelta(num, max, type) {
+		if (type == "linear") {
+			return max - num + 1;
+		} else if (type == "hyperbolic") {
+			return max / num;
+		} else {
+			//if (type == "constant") {
+			return 1;
+		}
+	}
+
+	function productUtilityFunction(num, max, type) {
+		let res = 0;
+		for (let i = 1; i <= min(num, max); i++) {
+			res += productUtilityDelta(i, max, type);
+		}
+		return res;
 	}
 	Object.keys(availableProducts).forEach((product) => {
 		let productContainer = document.createElement("div");
@@ -957,7 +970,17 @@ export async function renderElement(container, args) {
 			let productUtility = productUtilityFunction(
 				uto0(playerData.products[product]),
 				gameDocData.availableProducts[product].maxScored,
+				gameDocData.productUtilityDecay,
 			);
+			productUtility *= gameDocData.productWeight;
+			if (gameDocData.normalizeProductUtility) {
+				productUtility /= productUtilityFunction(
+					gameDocData.availableProducts[product].maxScored,
+					gameDocData.availableProducts[product].maxScored,
+					gameDocData.productUtilityDecay,
+				);
+				productUtility *= 100;
+			}
 			let productInfo;
 			if (gameDocData.availableProducts[product].isCrop) {
 				productInfo = html`<p>Crops of <span>${product}</span>.</p>
@@ -1072,7 +1095,17 @@ export async function renderElement(container, args) {
 				let productUtility = productUtilityFunction(
 					uto0(playerData.products[product]),
 					gameDocData.availableProducts[product].maxScored,
+					gameDocData.productUtilityDecay,
 				);
+				productUtility *= gameDocData.productWeight;
+				if (gameDocData.normalizeProductUtility) {
+					productUtility /= productUtilityFunction(
+						gameDocData.availableProducts[product].maxScored,
+						gameDocData.availableProducts[product].maxScored,
+						gameDocData.productUtilityDecay,
+					);
+					productUtility *= 100;
+				}
 				let productInfo = html`<p>Seeds of <span>${product}</span>.</p>
 					<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
 					<p>
@@ -1635,8 +1668,18 @@ export async function renderElement(container, args) {
 				}
 			});
 		}
+		console.log(gameDocData);
+		console.log(
+			gameDocData.initialBlenderCost,
+			gameDocData.blenderCostRate,
+			blenderEndTimestamps.length,
+		);
 		blenderCostElement.innerText =
-			20000 * Math.pow(15, blenderEndTimestamps.length);
+			gameDocData.initialBlenderCost *
+			Math.pow(
+				gameDocData.blenderCostRate,
+				uto0(blenderEndTimestamps.length),
+			);
 	});
 
 	let blenderFinishTimer = document.getElementById("blenderFinishTimer");

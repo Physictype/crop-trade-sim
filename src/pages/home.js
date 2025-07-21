@@ -43,6 +43,34 @@ export async function renderElement(container, args) {
 					<label>Trading duration (seconds): </label>
 					<input type="number" id="tradingTime" value="60" />
 					<br />
+
+					<h3 class="text-xl">Utility Function</h3>
+					<label>Product utility weight: </label>
+					<input type="number" id="productWeight" value="1" />
+					<label
+						>Normalize product utility (normalizes to 100):
+					</label>
+					<input
+						type="checkbox"
+						id="normalizeProductUtility"
+						checked
+					/>
+					<label>Product utility decay function: </label>
+					<select id="productUtilityDecay">
+						<option value="linear">Linear decay</option>
+						<option value="hyperbolic">Hyperbolic decay</option>
+						<!-- <option value="exponential">Exponential decay</option> -->
+						<option value="constant">No decay</option>
+					</select>
+					<label>Money utility weight: </label>
+					<input type="number" id="moneyWeight" value="0.01" />
+					<label>Money utility function: </label>
+					<select id="moneyUtilityFunction">
+						<option value="linear">Linear</option>
+						<option value="logarithmic">Logarithmic</option>
+					</select>
+					<br />
+
 					<h3 class="text-xl">Other Settings</h3>
 					<label>Initial money: </label>
 					<input type="number" id="initialMoney" value="100000" />
@@ -50,7 +78,16 @@ export async function renderElement(container, args) {
 					<input type="number" id="plotWidth" value="6" />
 					<label>Plot height: </label>
 					<input type="number" id="plotHeight" value="6" />
+					<label>Initial blender cost: </label>
+					<input
+						type="number"
+						id="initialBlenderCost"
+						value="20000"
+					/>
+					<label>Blender cost increase rate: </label>
+					<input type="number" id="blenderCostRate" value="15" />
 					<br />
+
 					<h3 class="text-xl">Crops</h3>
 					<label>Selected crops:</label>
 					<div
@@ -63,10 +100,12 @@ export async function renderElement(container, args) {
 						id="allCrops"
 					></div>
 					<br />
+
 					<label>Edit crop parameters:</label>
 					<select id="cropType">
 						<option value=""></option></select
 					><br />
+
 					<div class="flex flex-col" id="cropProperties">
 						<label>Base price:</label>
 						<input type="number" id="basePrice" value="100" /><br />
@@ -98,7 +137,6 @@ export async function renderElement(container, args) {
 							/>
 						</div>
 					</div>
-					<br />
 					<!-- <h3 class="text-xl">Upgrades</h3>
 					<label>Use special upgrades: </label>
 					<input type="checkbox" id="useSpecialUpgrades" /> -->
@@ -138,19 +176,45 @@ export async function renderElement(container, args) {
 		plotHeight: 6,
 		availableProducts: {},
 		specialUpgradesEnabled: false,
+		initialBlenderCost: 20000,
+		blenderCostRate: 15,
+        productWeight: 1,
+		normalizeProductUtility: true,
+		productUtilityDecay: "linear",
+        moneyWeight: 0.01,
+		moneyUtilityFunction: "linear",
 	};
 
 	document.querySelectorAll("#newGameForm > input").forEach((el) => {
 		el.addEventListener("change", (e) => {
-			currentRequest[el.id] = parseInt(el.value);
+			currentRequest[el.id] = parseFloat(el.value);
 		});
 	});
+
+	document
+		.getElementById("productUtilityDecay")
+		.addEventListener("change", (e) => {
+			currentRequest.productUtilityDecay = document.getElementById(
+				"productUtilityDecay",
+			).value;
+		});
+	document
+		.getElementById("moneyUtilityFunction")
+		.addEventListener("change", (e) => {
+			currentRequest.moneyUtilityFunction = document.getElementById(
+				"moneyUtilityFunction",
+			).value;
+		});
+    document.getElementById("normalizeProductUtility");
 
 	document.getElementById("basePrice").addEventListener("change", (e) => {
 		currentRequest.availableProducts[cropTypeSelector.value].basePrice =
 			parseInt(e.target.value);
 	});
 	document.getElementById("max").addEventListener("change", (e) => {
+        if (parseInt(e.target.value) > 25000) {
+            e.target.value = 25000;
+        }
 		currentRequest.availableProducts[cropTypeSelector.value].maxScored =
 			parseInt(e.target.value);
 	});

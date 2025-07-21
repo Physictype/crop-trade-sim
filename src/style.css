@@ -41,6 +41,12 @@
 		opacity: 70%;
 	}
 }
+input {
+	text-indent: 3px;
+}
 /* input {
 	text-align: center;
 } */
+h3 {
+    text-emphasis: bold;
+}
