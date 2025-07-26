@@ -164,7 +164,7 @@ async function renderTradeStand(
 	let tradingStand = container.children[container.children.length - 1];
 	let table = container.children[container.children.length - 1].children[1];
 	Object.keys(availableProducts).forEach((product) => {
-		let rowContents = html`<td>${capitalizeFirstLetter(product)}</td>
+		let rowContents = html`<td>${product}</td>
 			<td></td>
 			<td></td>
 			<td></td>`;
@@ -234,7 +234,7 @@ async function renderTradeStand(
 			offers = playerData.offers;
 			let rows = table.children;
 			for (let i = 1; i < rows.length - 2; i++) {
-				let productName = rows[i].children[0].innerText;
+				let productName = rows[i].children[0].innerText.toLowerCase();
 				rows[i].children[1].innerText =
 					parseInt(uto0(offers[productName]?.num)) || 0;
 				rows[i].children[2].innerText =
@@ -1003,7 +1003,7 @@ export async function renderElement(container, args) {
 			if (gameDocData.availableProducts[product].isCrop) {
 				productInfo = html`<p>Crops of <span>${product}</span>.</p>
 					<p
-						>Harvests in
+						>Harvests in${" "}
 						<span>${harvestSeasons.join(", ")}.</span></p
 					>
 					<p>
@@ -1129,7 +1129,7 @@ export async function renderElement(container, args) {
 				}
 				let productInfo = html`<p>Seeds of <span>${product}</span>.</p>
 					<p
-						>Harvests in
+						>Harvests in${" "}
 						<span>${harvestSeasons.join(", ")}</span>.</p
 					>
 					<p>
@@ -1174,7 +1174,7 @@ export async function renderElement(container, args) {
 		}
 
 		// Create offering input
-		const offeringEl = html`<td>${capitalizeFirstLetter(product)}</td>
+		const offeringEl = html`<td>${product}</td>
 			<td
 				><input type="number" placeholder="0" class="w-20 text-center"
 			/></td>
@@ -1352,7 +1352,7 @@ export async function renderElement(container, args) {
 						class="h-20 w-20 bg-contain bg-no-repeat"
 						style="background-image: url('/products/${product}.png');"
 					></div>
-					<p>${capitalizeFirstLetter(product)}</p>
+					<p>${product}</p>
 				</div>
 				<div class="w-[320px]">
 					<p>Harvests in ${harvestSeasons.join(", ")}.</p>
