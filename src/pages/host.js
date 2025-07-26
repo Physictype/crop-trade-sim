@@ -47,9 +47,10 @@ export async function renderElement(container, args) {
 		});
 	});
 	let playerElements = {};
-	let gameData = (
-		await getDoc(doc(firestore, "games", args["gameId"]))
-	).data();
+	let gameData = await getDoc(doc(firestore, "games", args["gameId"]));
+	if (!gameData.exists()) {
+		window.sendInfoDialog("error", "Game not found.", true);
+	}
 	let playersRef = collection(firestore, "games", args["gameId"], "players");
 	let leaderboard = document.getElementById("leaderboard");
 	let idx = 1;

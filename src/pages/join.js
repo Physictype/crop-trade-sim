@@ -23,7 +23,7 @@ export async function renderElement(container, args) {
 			id="newGameOverlay"
 		>
 			<div
-				class="flex flex-col h-min w-min gap-2 overflow-y-auto rounded-2xl bg-white p-6 opacity-100 items-center shadow-lg"
+				class="flex flex-col h-min w-72 gap-2 overflow-y-auto rounded-2xl bg-white p-6 opacity-100 items-center shadow-lg"
 			>
             <input type="number" id="gameId" placeholder="Game ID" class="hide-nums text-center"></input>
             <input type="text" id="nickname" placeholder="Nickname" class="text-center"></input>
@@ -34,6 +34,7 @@ export async function renderElement(container, args) {
 	});
 	render(htmlElement, container);
 	document.getElementById("joinButton").addEventListener("click", (e) => {
+		window.clearInfoDialog();
 		fetch("https://api.crop-trade-sim.physictype.dev/joinGame", {
 			method: "POST",
 			credentials: "include",
@@ -49,6 +50,11 @@ export async function renderElement(container, args) {
 				window.location.pathname =
 					"/game/" + document.getElementById("gameId").value;
 			} else {
+				window.sendInfoDialog(
+					"error",
+					"You are not in that game. Try a different game ID.",
+					false,
+				);
 			}
 		});
 	});

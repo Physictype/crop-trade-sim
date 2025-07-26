@@ -11,14 +11,25 @@ const routes = {
 	// "/dashboard": () => import("./pages/dashboard.js"),
 	// "/verify": () => import("./pages/verify.js"),
 };
-let dialog = { visible: false };
 let dialogElement = document.getElementById("infoDialog");
+
 function reloadDialog() {
-	if (!dialog.visible) return;
-	dialogElement.classList.remove("hidden");
-	dialogElement.innerText = dialog.msg;
+	if (!parseInt(window.localStorage.getItem("dialogVisible"))) {
+		dialogElement.classList.add("!hidden");
+		return;
+	}
+	dialogElement.classList.remove("!hidden");
+	let type = window.localStorage.getItem("dialogType");
+	if (type == "error") {
+		dialogElement.style.backgroundColor = "var(--color-red-500)";
+	} else {
+		dialogElement.style.backgroundColor = "var(--color-blue-400)";
+	}
+	console.log("e?");
+	dialogElement.innerText = window.localStorage.getItem("dialogMessage");
 }
 async function loadRoute() {
+	console.log("ia");
 	const path = location.pathname;
 	console.log(path);
 	var route;
@@ -34,17 +45,34 @@ async function loadRoute() {
 		route = routes["/host"];
 		args["gameId"] = path.substring(6);
 	}
-
+	if (parseInt(window.localStorage.getItem("dialogSeen"))) {
+		window.localStorage.setItem("dialogVisible", 0);
+	} else {
+		window.localStorage.setItem("dialogSeen", 1);
+	}
 	const module = await route();
 	module.renderElement(document.getElementById("app"), args);
 	reloadDialog();
 }
-window.sendInfoDialog = (type, msg) => {
-	// dialog.type = type;
-	// dialog.msg = msg;
-	// dialog.visible = true;
-	// reloadDialog();
+window.sendInfoDialog = (type, msg, persistent) => {
+	window.localStorage.setItem("dialogMessage", msg);
+	window.localStorage.setItem("dialogType", type);
+	window.localStorage.setItem("dialogVisible", 1);
+	window.localStorage.setItem("dialogSeen", 1 - persistent);
+	reloadDialog();
 };
+window.clearInfoDialog = () => {
+	window.localStorage.setItem("dialogVisible", 0);
+	window.localStorage.setItem("dialogSeen", 1);
+	reloadDialog();
+};
+if (!parseInt(window.localStorage.getItem("unfinishedDialogShown"))) {
+	window.localStorage.setItem("unfinishedDialogShown", 1);
+	window.sendInfoDialog(
+		"info",
+		"This is an so far unfinished game. Please forgive any mistakes or visual issues.",
+	);
+}
 
 window.addEventListener("hashchange", loadRoute);
 window.addEventListener("load", loadRoute);

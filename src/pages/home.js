@@ -18,14 +18,22 @@ function uto0(x) {
 }
 
 export async function renderElement(container, args) {
-	const htmlElement = html`<div class="pointer-none select-none">
-		<button id="joinButton">Join Game</button>
-		<br />
-		<button class="overlay-button" data-pointer="newGameOverlay">
-			Create Game
-		</button>
+	const htmlElement = html`<div>
 		<div
-			class="fixed inset-0 z-50 flex hidden h-full w-full items-center justify-center bg-black/20"
+			class="pointer-none fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20 select-none"
+		>
+			<div
+				class="flex h-min w-72 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-white p-6 text-center opacity-100 shadow-lg"
+			>
+				<h3 class="w-55">Welcome to crop trade sim!</h3>
+				<button id="joinButton">Join Game</button>
+				<button class="overlay-button" data-pointer="newGameOverlay">
+					Create Game
+				</button>
+			</div>
+		</div>
+		<div
+			class="fixed inset-0 z-50 flex hidden h-full w-full items-center justify-center bg-black/10"
 			id="newGameOverlay"
 		>
 			<div
@@ -178,10 +186,10 @@ export async function renderElement(container, args) {
 		specialUpgradesEnabled: false,
 		initialBlenderCost: 20000,
 		blenderCostRate: 15,
-        productWeight: 1,
+		productWeight: 1,
 		normalizeProductUtility: true,
 		productUtilityDecay: "linear",
-        moneyWeight: 0.01,
+		moneyWeight: 0.01,
 		moneyUtilityFunction: "linear",
 	};
 
@@ -205,16 +213,16 @@ export async function renderElement(container, args) {
 				"moneyUtilityFunction",
 			).value;
 		});
-    document.getElementById("normalizeProductUtility");
+	document.getElementById("normalizeProductUtility");
 
 	document.getElementById("basePrice").addEventListener("change", (e) => {
 		currentRequest.availableProducts[cropTypeSelector.value].basePrice =
 			parseInt(e.target.value);
 	});
 	document.getElementById("max").addEventListener("change", (e) => {
-        if (parseInt(e.target.value) > 25000) {
-            e.target.value = 25000;
-        }
+		if (parseInt(e.target.value) > 25000) {
+			e.target.value = 25000;
+		}
 		currentRequest.availableProducts[cropTypeSelector.value].maxScored =
 			parseInt(e.target.value);
 	});
@@ -421,7 +429,11 @@ export async function renderElement(container, args) {
 				if (value.ok) {
 					window.location.pathname = "/host/" + (await value.text());
 				} else {
-					console.error("Failed to create game");
+					window.sendInfoDialog(
+						"error",
+						"Could not create game.",
+						false,
+					);
 				}
 			});
 		});

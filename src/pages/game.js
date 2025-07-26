@@ -183,8 +183,8 @@ async function renderTradeStand(
 		<td>Total Cost</td>
 	</tr>`;
 	let tradeFields = html`<tr>
-		<td><select></select></td>
-		<td><input type="number" min="0" class="w-20"></input></td>
+		<td><select class="text-center"></select></td>
+		<td><input type="number" min="0" class="w-20 text-center"></input></td>
 		<td>0</td>
 	</tr>`;
 	render(tradeHeading, temp);
@@ -395,7 +395,7 @@ export async function renderElement(container, args) {
 			>
 				<h3 class="text-center">Trading stands</h3>
 				<div
-					class="grid w-full grid-cols-3 gap-15"
+					class="grid w-full grid-cols-2 gap-15"
 					id="tradingStands"
 				></div>
 			</div>
@@ -528,16 +528,24 @@ export async function renderElement(container, args) {
 		getDoc(playerRef),
 	]);
 	var infoDialog = document.getElementById("infoDialog");
+	console.log(gameDocSnapshot);
 	if (gameDocSnapshot.exists() == false) {
-		window.sendInfoDialog("error", "Game not found.");
-		window.location.replace("/");
+		window.sendInfoDialog(
+			"error",
+			"Game not found. Try joining again.",
+			true,
+		);
+		window.location.replace("/join");
+		return;
 	}
 	if (playerSnapshot.exists() == false) {
 		window.sendInfoDialog(
 			"error",
 			"You are not in that game. Please try joining it.",
+			true,
 		);
-		window.location.replace("/");
+		window.location.replace("/join");
+		return;
 	}
 	var gameDocData = gameDocSnapshot.data();
 	document.getElementById("season").innerText = [
@@ -566,8 +574,7 @@ export async function renderElement(container, args) {
 			>
 				<div
 					class="flex justify-items-center gap-2 [&>*]:relative [&>*]:m-auto [&>*]:h-[53.33px] [&>*]:w-[53.33px] [&>*]:justify-self-center [&>*]:bg-contain"
-				>
-				</div>
+				></div>
 				<div class="ml-auto justify-self-end text-right">
 					<p>Time required: ${data.time}</p>
 					<p>Cost: ${data.cost}</p>
@@ -1002,10 +1009,10 @@ export async function renderElement(container, args) {
 			let productInfo;
 			if (gameDocData.availableProducts[product].isCrop) {
 				productInfo = html`<p>Crops of <span>${product}</span>.</p>
-					<p
-						>Harvests in${" "}
-						<span>${harvestSeasons.join(", ")}.</span></p
-					>
+					<p>
+						Harvests in${" "}
+						<span>${harvestSeasons.join(", ")}.</span>
+					</p>
 					<p>
 						Takes a minimum of
 						<span
@@ -1067,9 +1074,9 @@ export async function renderElement(container, args) {
 		if (gameDocData.availableProducts[product].isCrop) {
 			let seedContainer = document.createElement("div");
 			seedContainer.style.backgroundImage = `url('/products/${product}.png')`;
-			let seedContent = html`<p class="absolute top-0 right-1 text-sm"
-					>+1</p
-				>
+			let seedContent = html`<p class="absolute top-0 right-1 text-sm">
+					+1
+				</p>
 				<p class="absolute right-1 bottom-0 text-sm">
 					${uto0(playerData.seeds[product])}
 				</p>`;
@@ -1128,10 +1135,10 @@ export async function renderElement(container, args) {
 					productUtility *= 100;
 				}
 				let productInfo = html`<p>Seeds of <span>${product}</span>.</p>
-					<p
-						>Harvests in${" "}
-						<span>${harvestSeasons.join(", ")}</span>.</p
-					>
+					<p>
+						Harvests in${" "}
+						<span>${harvestSeasons.join(", ")}</span>.
+					</p>
 					<p>
 						Takes a minimum of
 						<span
@@ -1175,15 +1182,13 @@ export async function renderElement(container, args) {
 
 		// Create offering input
 		const offeringEl = html`<td>${product}</td>
-			<td
-				><input type="number" placeholder="0" class="w-20 text-center"
-			/></td>
-			<td
-				><input
-					type="number"
-					placeholder="0"
-					class="w-20 text-center" /></td
-			><td />`;
+			<td>
+				<input type="number" placeholder="0" class="w-20 text-center" />
+			</td>
+			<td>
+				<input type="number" placeholder="0" class="w-20 text-center" />
+			</td>
+			<td />`;
 		const offeringContainer = document.createElement("tr");
 		render(offeringEl, offeringContainer);
 		offeringContainer.children[1].children[0].value =
@@ -1347,7 +1352,7 @@ export async function renderElement(container, args) {
 				}
 			}
 			let cropRow = html`<div class="flex h-min w-full gap-10">
-				<div class="text-center">
+				<div class="w-min text-center">
 					<div
 						class="h-20 w-20 bg-contain bg-no-repeat"
 						style="background-image: url('/products/${product}.png');"
@@ -1356,14 +1361,14 @@ export async function renderElement(container, args) {
 				</div>
 				<div class="w-[320px]">
 					<p>Harvests in ${harvestSeasons.join(", ")}.</p>
-					<p
-						>Minimum seasons:${" "}
-						${availableProducts[product].minSeasons}</p
-					>
-					<p
-						>Maximum scored:${" "}
-						${availableProducts[product].maxScored}</p
-					>
+					<p>
+						Minimum seasons:${" "}
+						${availableProducts[product].minSeasons}
+					</p>
+					<p>
+						Maximum scored:${" "}
+						${availableProducts[product].maxScored}
+					</p>
 				</div>
 				<div class="ml-auto flex gap-2">
 					<div>
@@ -1374,7 +1379,9 @@ export async function renderElement(container, args) {
 							<span>${availableProducts[product].basePrice}</span>
 						</p>
 					</div>
-					<button class="rounded bg-blue-500 px-4 py-2 text-white">
+					<button
+						class="h-20 rounded bg-blue-500 px-4 py-2 text-white"
+					>
 						Buy
 					</button>
 				</div>
@@ -1653,20 +1660,33 @@ export async function renderElement(container, args) {
 		seedButtons[key].children[1].innerText = uto0(playerData.seeds[key]);
 	});
 
-	getDocs(collection(gameDoc, "players")).then((snapshot) => {
-		snapshot.forEach((doc) => {
-			if (doc.id == args["playerId"]) {
+	// getDocs(collection(gameDoc, "players")).then((snapshot) => {
+	// 	snapshot.forEach((doc) => {
+	// 		if (doc.id == args["playerId"]) {
+	// 			return;
+	// 		}
+	// 		renderTradeStand(
+	// 			document.getElementById("tradingStands"),
+	// 			doc.id,
+	// 			args["gameId"],
+	// 			availableProducts,
+	// 		);
+	// 	});
+	// });
+	onSnapshot(collection(gameDoc, "players"), (snapshot) => {
+		snapshot.docChanges().forEach((change) => {
+			if (change.type != "added") return;
+			if (change.doc.id == args["playerId"]) {
 				return;
 			}
 			renderTradeStand(
 				document.getElementById("tradingStands"),
-				doc.id,
+				change.doc.id,
 				args["gameId"],
 				availableProducts,
 			);
 		});
 	});
-
 	// where to move this
 	let blenderEndTimestamps = [0];
 	let blenderRef = collection(
