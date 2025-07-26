@@ -46,32 +46,27 @@ export async function renderElement(container, args) {
 			},
 		});
 	});
-
-	function cropUtilityFunction(num, max) {
-		return (
-			(((max + max - Math.max(num, max) + 1) * num) / (max * (max + 1))) *
-			100
-		);
-	}
-	function moneyUtilityFunction(money) {
-		return 0;
-	}
 	let playerElements = {};
 	let gameData = (
 		await getDoc(doc(firestore, "games", args["gameId"]))
 	).data();
 	let playersRef = collection(firestore, "games", args["gameId"], "players");
 	let leaderboard = document.getElementById("leaderboard");
+	let idx = 1;
 	(await getDocs(playersRef)).forEach((doc) => {
 		let el = document.createElement("tr");
+		// let place = document.createElement("td");
+		// place.innerText = idx;
 		let nickname = document.createElement("td");
 		nickname.innerText = doc.data().nickname;
 		let score = document.createElement("td");
 		score.innerText = doc.data().utility;
+		// el.appendChild(place);
 		el.appendChild(nickname);
 		el.appendChild(score);
 		playerElements[doc.id] = el;
 		leaderboard.appendChild(el);
+		idx++;
 	});
 	onSnapshot(playersRef, (snapshot) => {
 		console.log("erm");

@@ -1,4 +1,4 @@
-import{g as p,c as b,h as P,a as m}from"./firebase-B2M6WZni.js";import{E as L,_ as k}from"./index-DqjfNk6Q.js";const w=P.bind(k);async function S(y,M){const g=w`<div class="pointer-none select-none">
+import{g as p,c as b,h as P,a as m}from"./firebase-B2M6WZni.js";import{E as L,_ as k}from"./index-uK_LZBG6.js";const w=P.bind(k);async function S(y,M){const g=w`<div class="pointer-none select-none">
 		<button id="joinButton">Join Game</button>
 		<br />
 		<button class="overlay-button" data-pointer="newGameOverlay">

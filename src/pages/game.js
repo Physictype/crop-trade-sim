@@ -131,6 +131,10 @@ function applyNewUpgradeBundles(_player, _data, _upgradeBundles) {
 	return data.player;
 }
 
+function capitalizeFirstLetter(str) {
+	return str[0].toUpperCase() + str.slice(1);
+}
+
 async function renderTradeStand(
 	container,
 	playerId,
@@ -160,7 +164,7 @@ async function renderTradeStand(
 	let tradingStand = container.children[container.children.length - 1];
 	let table = container.children[container.children.length - 1].children[1];
 	Object.keys(availableProducts).forEach((product) => {
-		let rowContents = html`<td>${product}</td>
+		let rowContents = html`<td>${capitalizeFirstLetter(product)}</td>
 			<td></td>
 			<td></td>
 			<td></td>`;
@@ -308,21 +312,21 @@ export async function renderElement(container, args) {
 					<h3 class="box-heading w-75 text-center">Seeds</h3>
 					<div>
 						<div
-							class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
+							class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain pb-2 mt-2"
 							id="seeds"
 						></div>
 						<button
-							class="overlay-button"
+							class="overlay-button w-full text-center bg-amber-100 border-2 rounded-md"
 							data-pointer="marketOverlay"
 						>
-							Open Crop Marketplace
+							Open crop marketplace
 						</button>
 					</div>
 				</div>
 				<div class="border-4 p-2">
 					<h3 class="box-heading w-75 text-center">Products</h3>
 					<div
-						class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"
+						class="grid-rows-auto grid w-75 grid-cols-5 gap-2 [&>*]:relative [&>*]:h-[53.33px] [&>*]:w-full [&>*]:border-1 [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain mt-2"
 						id="products"
 					></div>
 				</div>
@@ -330,11 +334,11 @@ export async function renderElement(container, args) {
 			<div class="flex w-75 flex-col items-center gap-1">
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Offers</h3>
-                    <table class="m-2 w-full items-center p-2 text-center" id="offers">
+                    <table class="m-2 w-full items-center p-2 text-center mt-2" id="offers">
                         <tr>
                             <td>Product</td>
                             <td>Amount</td>
-                            <td>Price Per</td>
+                            <td>Price per</td>
                         </tr>
                     </table>
 				</div>
@@ -342,10 +346,10 @@ export async function renderElement(container, args) {
 					<h3 class="box-heading w-full text-center">Trading</h3>
 					<div>
 						<button
-							class="overlay-button"
+							class="overlay-button w-full text-center bg-amber-100 border-2 rounded-md mt-2"
 							data-pointer="tradeOverlay"
 						>
-							Open Trading Stands
+							Open trading stands
 						</button>
 					</div>
 				</div>
@@ -358,15 +362,15 @@ export async function renderElement(container, args) {
 					></p> -->
 					<div
 						>
+                        <p class="mt-2">Blender <select id="blenderTimeSelect" class="blenderSelect"></select> will be finished in <span id="blenderTimer"></span>.</p>
                         <button
-							class="overlay-button"
+							class="overlay-button w-full text-center bg-amber-100 border-2 rounded-md"
 							data-pointer="recipebookOverlay"
 						>
-							Open Recipebook
+							Open recipebook
 						</button>
-                        <br/>
-                        <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender">Buy Blender</button></p>
-                        <p><em>Blender <select id="blenderTimeSelect" class="blenderSelect"></select> will be finished in <span id="blenderTimer"></span>.</em></p>
+                        <hr class="mt-2 mb-2 h-[2px] border-0 bg-black"/>
+                        <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender" class="w-full text-center bg-amber-100 border-2 rounded-md">Buy blender</button></p>
 					</div>
 				</div>
 				<div class="hidden w-full border-4 p-2" id="upgradeSection">
@@ -376,7 +380,7 @@ export async function renderElement(container, args) {
 							class="overlay-button"
 							data-pointer="upgradeOverlay"
 						>
-							Open Upgrade Store
+							Open upgrade store
 						</button>
 					</div>
 				</div>
@@ -389,7 +393,7 @@ export async function renderElement(container, args) {
 			<div
 				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
 			>
-				<h3 class="text-center">Trading Stands</h3>
+				<h3 class="text-center">Trading stands</h3>
 				<div
 					class="grid w-full grid-cols-3 gap-15"
 					id="tradingStands"
@@ -403,7 +407,7 @@ export async function renderElement(container, args) {
 			<div
 				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
 			>
-				<h3 class="text-center">Marketplace</h3>
+				<h3 class="text-center mb-2">Marketplace</h3>
 				<div
 					class="grid w-full grid-cols-2 gap-5"
 					id="marketplace"
@@ -417,10 +421,10 @@ export async function renderElement(container, args) {
 			<div
 				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
 			>
-				<h3 class="text-center">Upgrade Store</h3>
+				<h3 class="text-center">Upgrade store</h3>
 				<div class="" id="upgradeStore"> </div>
 				<div id="specialUpgrade">
-					<h3 class="text-2xl">Special Upgrade:</h3>
+					<h3 class="text-2xl">Special upgrade:</h3>
 					<p>
 						Time until expires:<span> </span>
 						<span id="specialUpgradeTimer">0:00</span>
@@ -432,7 +436,7 @@ export async function renderElement(container, args) {
 					<label>Your bid: </label>
 					<input id="specialUpgradeBid" type="number" />
 					<br />
-					<button id="submitSpecialUpgradeBid">Submit Bid</button>
+					<button id="submitSpecialUpgradeBid">Submit bid</button>
 				</div>
 			</div>
 		</div>
@@ -466,6 +470,20 @@ export async function renderElement(container, args) {
                     </div>
                     <button class="border-2 p-1" id="blendButton">Blend!</button>
                 </div>
+			</div>
+		</div>
+        <div
+			class="fixed inset-0 z-50 !hidden flex h-full w-full items-center justify-center bg-black/20"
+			id="finishedOverlay"
+		>
+			<div
+				class="h-[90%] w-[650px] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
+			>
+				<p class="text-center text-4xl">Game Finished!</p>
+                <br/>
+                <p class="text-center text-2xl">With your utility of <span id="finalUtility" class="font-semibold">100.00</span>, you got</p>
+                <br/>
+                <h3 class="text-center text-7xl" id="finalPlace"></h3>
 			</div>
 		</div>
         <div
@@ -931,7 +949,7 @@ export async function renderElement(container, args) {
 
 	function productUtilityFunction(num, max, type) {
 		let res = 0;
-		for (let i = 1; i <= min(num, max); i++) {
+		for (let i = 1; i <= Math.min(num, max); i++) {
 			res += productUtilityDelta(i, max, type);
 		}
 		return res;
@@ -984,7 +1002,10 @@ export async function renderElement(container, args) {
 			let productInfo;
 			if (gameDocData.availableProducts[product].isCrop) {
 				productInfo = html`<p>Crops of <span>${product}</span>.</p>
-					<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+					<p
+						>Harvests in
+						<span>${harvestSeasons.join(", ")}.</span></p
+					>
 					<p>
 						Takes a minimum of
 						<span
@@ -1107,7 +1128,10 @@ export async function renderElement(container, args) {
 					productUtility *= 100;
 				}
 				let productInfo = html`<p>Seeds of <span>${product}</span>.</p>
-					<p>Harvests in <span>${harvestSeasons.join(", ")}</span></p>
+					<p
+						>Harvests in
+						<span>${harvestSeasons.join(", ")}</span>.</p
+					>
 					<p>
 						Takes a minimum of
 						<span
@@ -1150,9 +1174,7 @@ export async function renderElement(container, args) {
 		}
 
 		// Create offering input
-		const offeringEl = html`<td
-				><label class="mr-2 whitespace-nowrap"> ${product} </label></td
-			>
+		const offeringEl = html`<td>${capitalizeFirstLetter(product)}</td>
 			<td
 				><input type="number" placeholder="0" class="w-20 text-center"
 			/></td>
@@ -1311,28 +1333,44 @@ export async function renderElement(container, args) {
 
 		// Create marketplace seed row
 		if (gameDocData.availableProducts[product].isCrop) {
-			let cropRow = html`<div class="flex h-20 w-full gap-10">
+			// clean up multiple instances
+			let harvestSeasons = [];
+			for (let i = 0; i < 4; i++) {
+				if (
+					(gameDocData.availableProducts[product].seasonsMap &
+						(1 << i)) >
+					0
+				) {
+					harvestSeasons.push(
+						["Spring", "Summer", "Fall", "Winter"][i],
+					);
+				}
+			}
+			let cropRow = html`<div class="flex h-min w-full gap-10">
 				<div class="text-center">
 					<div
 						class="h-20 w-20 bg-contain bg-no-repeat"
 						style="background-image: url('/products/${product}.png');"
 					></div>
-					<p>${product}</p>
+					<p>${capitalizeFirstLetter(product)}</p>
 				</div>
-				<div>
-					<p>Harvest in:</p>
+				<div class="w-[320px]">
+					<p>Harvests in ${harvestSeasons.join(", ")}.</p>
 					<p
-						>Minimum seasons:
+						>Minimum seasons:${" "}
 						${availableProducts[product].minSeasons}</p
 					>
-					<p>Maximum scored: ${availableProducts[product].max}</p>
+					<p
+						>Maximum scored:${" "}
+						${availableProducts[product].maxScored}</p
+					>
 				</div>
-				<div class="flex gap-2">
+				<div class="ml-auto flex gap-2">
 					<div>
 						<input class="w-30" type="number" min="0" />
-						<p>Total Cost: <span>0</span></p>
+						<p>Total cost: <span>0</span></p>
 						<p>
-							Price per:
+							Price per:${" "}
 							<span>${availableProducts[product].basePrice}</span>
 						</p>
 					</div>
@@ -1736,9 +1774,55 @@ export async function renderElement(container, args) {
 			(seconds % 60).toString().padStart(2, "0");
 	});
 
+	// document.getElementById("finishOverlay").children[0].addEventListener("click", (e) => {
+	// 	e.stopPropagation();
+	// });
+	// document.getElementById("finishOverlay").addEventListener("click", (e) => {
+	// 	overlay.classList.toggle("!hidden");
+	// });
+
 	let waitingPlayerUpdate = false;
-	onSnapshot(gameDoc, (docSnap) => {
+	onSnapshot(gameDoc, async (docSnap) => {
 		let data = docSnap.data();
+		if (data.currentRound > gameDocData.numRounds) {
+			let sortedDocs = await getDocs(
+				collection(firestore, "games", args["gameId"], "players"),
+			);
+			Array.from(sortedDocs).sort(
+				(a, b) => b.data().utility - a.data().utility,
+			);
+			let place = 1;
+			sortedDocs.forEach((doc) => {
+				if (doc.id == args["playerId"]) {
+					document.getElementById("finalUtility").innerText =
+						doc.data().utility;
+					let placeContainer = document.getElementById("finalPlace");
+					if (place == 1) {
+						placeContainer.classList.add("result-1st");
+						placeContainer.innerText = "1st place!!!";
+					} else if (place == 2) {
+						placeContainer.classList.add("result-2nd");
+						placeContainer.innerText = "2nd place!!";
+					} else if (place == 3) {
+						placeContainer.classList.add("result-3rd");
+						placeContainer.innerText = "3rd place!";
+					} else if (place < 20) {
+						placeContainer.innerText = place + "th place";
+					} else if (place % 10 == 1) {
+						placeContainer.innerText = place + "st place";
+					} else if (place % 10 == 2) {
+						placeContainer.innerText = place + "rd place";
+					} else {
+						placeContainer.innerText = place + "th place";
+					}
+				}
+				place++;
+			});
+			document
+				.getElementById("finishedOverlay")
+				.classList.remove("!hidden");
+			return;
+		}
 		if (data.specialUpgradesEnabled) {
 			gameDocData.specialUpgradeBundle.currentBid =
 				data.specialUpgradeBundle.currentBid;
@@ -1797,6 +1881,9 @@ export async function renderElement(container, args) {
 	document
 		.getElementById("buyBlender")
 		.addEventListener("click", function () {
+			if (parseFloat(blenderCostElement.innerText) > playerData.money) {
+				return;
+			}
 			fetch("https://api.crop-trade-sim.physictype.dev/buyBlender", {
 				method: "POST",
 				credentials: "include",

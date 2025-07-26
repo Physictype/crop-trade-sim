@@ -34,6 +34,7 @@ async function loadRoute() {
 		route = routes["/host"];
 		args["gameId"] = path.substring(6);
 	}
+
 	const module = await route();
 	module.renderElement(document.getElementById("app"), args);
 	reloadDialog();
