@@ -18,9 +18,9 @@ function uto0(x) {
 }
 
 export async function renderElement(container, args) {
-	const htmlElement = html`<div>
+	const htmlElement = html`<div class="pointer-none select-none">
 		<div
-			class="pointer-none fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20 select-none"
+			class="fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20"
 		>
 			<div
 				class="flex h-min w-72 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-white p-6 text-center opacity-100 shadow-lg"
@@ -55,14 +55,18 @@ export async function renderElement(container, args) {
 					<h3 class="text-xl">Utility Function</h3>
 					<label>Product utility weight: </label>
 					<input type="number" id="productWeight" value="1" />
-					<label
-						>Normalize product utility (normalizes to 100):
-					</label>
-					<input
-						type="checkbox"
-						id="normalizeProductUtility"
-						checked
-					/>
+					<div>
+						<label class="min-width"
+							>Normalize product utility (normalizes to 100):
+						</label>
+						<br />
+						<input
+							type="checkbox"
+							id="normalizeProductUtility"
+							class="relative left-[3px]"
+							checked
+						/>
+					</div>
 					<label>Product utility decay function: </label>
 					<select id="productUtilityDecay">
 						<option value="linear">Linear decay</option>
@@ -122,7 +126,7 @@ export async function renderElement(container, args) {
 						<label>Minimum growing seasons:</label>
 						<input type="number" id="minSeasons" value="3" /><br />
 						<label>Harvestable seasons:</label>
-						<div>
+						<div class="relative left-[3px]">
 							<input
 								type="checkbox"
 								id="springHarvestable"

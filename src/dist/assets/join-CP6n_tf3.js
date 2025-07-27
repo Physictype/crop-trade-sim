@@ -1,4 +1,4 @@
-import{h as i}from"./firebase-B2M6WZni.js";import{E as o,_ as d}from"./index-cyU_8-ql.js";const l=i.bind(d);async function s(n,m){const a=l`<div
+import{h as i}from"./firebase-B2M6WZni.js";import{E as o,_ as d}from"./index-s-yrOBlI.js";const l=i.bind(d);async function s(n,m){const a=l`<div
 			class="fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20"
 			id="newGameOverlay"
 		>

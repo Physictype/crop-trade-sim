@@ -50,6 +50,17 @@ export async function renderElement(container, args) {
 	let gameData = await getDoc(doc(firestore, "games", args["gameId"]));
 	if (!gameData.exists()) {
 		window.sendInfoDialog("error", "Game not found.", true);
+		location.pathname = "/";
+		return;
+	}
+	if (gameData.data().host != args["playerId"]) {
+		window.sendInfoDialog(
+			"error",
+			"You are not the host of this game.",
+			true,
+		);
+		location.pathname = "/";
+		return;
 	}
 	let playersRef = collection(firestore, "games", args["gameId"], "players");
 	let leaderboard = document.getElementById("leaderboard");
