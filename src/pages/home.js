@@ -75,9 +75,9 @@ export async function renderElement(container, args) {
 						<option value="constant">No decay</option>
 					</select>
 					<label>Money utility weight: </label>
-					<input type="number" id="moneyWeight" value="0.01" />
+					<input type="number" id="moneyWeight" value="10" />
 					<label>Money utility function: </label>
-					<select id="moneyUtilityFunction">
+					<select id="moneyUtilityFunction" value="logarithmic">
 						<option value="linear">Linear</option>
 						<option value="logarithmic">Logarithmic</option>
 					</select>
@@ -193,50 +193,52 @@ export async function renderElement(container, args) {
 		productWeight: 1,
 		normalizeProductUtility: true,
 		productUtilityDecay: "linear",
-		moneyWeight: 0.01,
-		moneyUtilityFunction: "linear",
+		moneyWeight: 10,
+		moneyUtilityFunction: "logarithmic",
 	};
 
 	document.querySelectorAll("#newGameForm > input").forEach((el) => {
-		el.addEventListener("change", (e) => {
+		el.addEventListener("input", (e) => {
+			if (el.type == "checkbox") return;
 			currentRequest[el.id] = parseFloat(el.value);
 		});
 	});
 
 	document
 		.getElementById("productUtilityDecay")
-		.addEventListener("change", (e) => {
-			currentRequest.productUtilityDecay = document.getElementById(
-				"productUtilityDecay",
-			).value;
+		.addEventListener("input", (e) => {
+			currentRequest.productUtilityDecay = e.target.value;
 		});
 	document
 		.getElementById("moneyUtilityFunction")
-		.addEventListener("change", (e) => {
-			currentRequest.moneyUtilityFunction = document.getElementById(
-				"moneyUtilityFunction",
-			).value;
+		.addEventListener("input", (e) => {
+			currentRequest.moneyUtilityFunction = e.target.value;
 		});
-	document.getElementById("normalizeProductUtility");
 
-	document.getElementById("basePrice").addEventListener("change", (e) => {
+	document
+		.getElementById("normalizeProductUtility")
+		.addEventListener("input", (e) => {
+			currentRequest.normalizeProductUtility = e.target.checked;
+		});
+
+	document.getElementById("basePrice").addEventListener("input", (e) => {
 		currentRequest.availableProducts[cropTypeSelector.value].basePrice =
 			parseInt(e.target.value);
 	});
-	document.getElementById("max").addEventListener("change", (e) => {
+	document.getElementById("max").addEventListener("input", (e) => {
 		if (parseInt(e.target.value) > 25000) {
 			e.target.value = 25000;
 		}
 		currentRequest.availableProducts[cropTypeSelector.value].maxScored =
 			parseInt(e.target.value);
 	});
-	document.getElementById("minSeasons").addEventListener("change", (e) => {
+	document.getElementById("minSeasons").addEventListener("input", (e) => {
 		currentRequest.availableProducts[cropTypeSelector.value].minSeasons =
 			parseInt(e.target.value);
 	});
 	document
 		.getElementById("springHarvestable")
-		.addEventListener("change", (e) => {
+		.addEventListener("input", (e) => {
 			if (e.target.checked) {
 				currentRequest.availableProducts[
 					cropTypeSelector.value
@@ -249,7 +251,7 @@ export async function renderElement(container, args) {
 		});
 	document
 		.getElementById("summerHarvestable")
-		.addEventListener("change", (e) => {
+		.addEventListener("input", (e) => {
 			if (e.target.checked) {
 				currentRequest.availableProducts[
 					cropTypeSelector.value
@@ -262,7 +264,7 @@ export async function renderElement(container, args) {
 		});
 	document
 		.getElementById("fallHarvestable")
-		.addEventListener("change", (e) => {
+		.addEventListener("input", (e) => {
 			if (e.target.checked) {
 				currentRequest.availableProducts[
 					cropTypeSelector.value
@@ -275,7 +277,7 @@ export async function renderElement(container, args) {
 		});
 	document
 		.getElementById("winterHarvestable")
-		.addEventListener("change", (e) => {
+		.addEventListener("input", (e) => {
 			if (e.target.checked) {
 				currentRequest.availableProducts[
 					cropTypeSelector.value
@@ -291,7 +293,7 @@ export async function renderElement(container, args) {
 	cropTypeSelector.value = "";
 	let cropProperties = document.getElementById("cropProperties");
 	cropProperties.classList.add("!hidden");
-	cropTypeSelector.addEventListener("change", (e) => {
+	cropTypeSelector.addEventListener("input", (e) => {
 		if (cropTypeSelector.value === "") {
 			cropProperties.classList.add("!hidden");
 			return;
@@ -381,7 +383,7 @@ export async function renderElement(container, args) {
 	cropTypeSelector.value = "";
 	// document
 	// 	.getElementById("useSpecialUpgrades")
-	// 	.addEventListener("change", (e) => {
+	// 	.addEventListener("input", (e) => {
 	// 		currentRequest.specialUpgradesEnabled = e.target.checked;
 	// 	});
 	let productData = {};
