@@ -45,18 +45,31 @@ export async function renderElement(container, args) {
 			headers: {
 				"Content-type": "application/json; charset=UTF-8",
 			},
-		}).then((value) => {
-			if (value.ok || value.message !== "Game already started") {
-				console.log(value.message);
-				window.location.pathname =
-					"/game/" + document.getElementById("gameId").value;
-			} else {
+		}).then(async (value) => {
+			let msg = await value.text();
+			if (msg == "Game already started.") {
 				window.sendInfoDialog(
 					"error",
-					"You are not in that game. Try a different game ID.",
+					"That game has already started.",
 					false,
 				);
+				return;
 			}
+			if (msg == "Invalid game ID.") {
+				window.sendInfoDialog("error", "Invalid game ID.", false);
+				return;
+			}
+			if (msg == "Game does not exist.") {
+				console.log("what");
+				window.sendInfoDialog(
+					"error",
+					"That game does not exist.",
+					false,
+				);
+				return;
+			}
+			window.location.pathname =
+				"/game/" + document.getElementById("gameId").value;
 		});
 	});
 }

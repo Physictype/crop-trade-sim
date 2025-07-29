@@ -25,13 +25,10 @@ function reloadDialog() {
 	} else {
 		dialogElement.style.backgroundColor = "var(--color-blue-400)";
 	}
-	console.log("e?");
 	dialogElement.innerText = window.localStorage.getItem("dialogMessage");
 }
 async function loadRoute() {
-	console.log("ia");
 	const path = location.pathname;
-	console.log(path);
 	var route;
 	var args = {};
 	args["playerId"] = window.localStorage.getItem("userId") || null;
@@ -83,7 +80,6 @@ fetch("https://api.crop-trade-sim.physictype.dev/authenticated", {
 		"Content-type": "application/json; charset=UTF-8",
 	},
 }).then((value) => {
-	console.log(value);
 	if (value.ok) {
 		if (
 			location.pathname == "/login" ||

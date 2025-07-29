@@ -11,9 +11,7 @@ export async function renderElement(container, args) {
 		email,
 		window.location.href,
 	);
-	console.log("loading idToken");
 	const idToken = await result.user.getIdToken(true);
-	console.log("idToken loaded, fetching sessionLogin");
 	await fetch("https://api.crop-trade-sim.physictype.dev/sessionLogin", {
 		method: "POST",
 		headers: {
@@ -22,7 +20,6 @@ export async function renderElement(container, args) {
 		body: JSON.stringify({ idToken }),
 		credentials: "include",
 	});
-	console.log("sessionLogin fetched");
 	window.location.replace("/");
 	window.localStorage.setItem("userId", result.user.uid);
 }

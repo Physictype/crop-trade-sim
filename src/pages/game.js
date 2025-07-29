@@ -528,7 +528,6 @@ export async function renderElement(container, args) {
 		getDoc(playerRef),
 	]);
 	var infoDialog = document.getElementById("infoDialog");
-	console.log(gameDocSnapshot);
 	if (gameDocSnapshot.exists() == false) {
 		window.sendInfoDialog(
 			"error",
@@ -567,7 +566,6 @@ export async function renderElement(container, args) {
 	let recipes = [];
 	getDocs(collection(firestore, "recipes")).then(function (snapshot) {
 		snapshot.docs.forEach(function (doc) {
-			console.log(doc);
 			let data = doc.data();
 			let recipeElement = html`<div
 				class="flex w-full items-center justify-end rounded-2xl p-5 text-center hover:bg-gray-200"
@@ -580,7 +578,6 @@ export async function renderElement(container, args) {
 					<p>Cost: ${data.cost}</p>
 				</div>
 			</div>`;
-			console.log(recipebook.children[0]);
 			let tempContainer = document.createElement("div");
 			render(recipeElement, tempContainer);
 			recipebook.children[0].appendChild(tempContainer.children[0]);
@@ -598,7 +595,6 @@ export async function renderElement(container, args) {
 			>
 				→
 			</div>`;
-			console.log(el);
 			data.ingredients.forEach(function (ingredient) {
 				if (el.children[0].children.length > 0) {
 					let div = document.createElement("div");
@@ -1702,7 +1698,6 @@ export async function renderElement(container, args) {
 	let blenderCostElement = document.getElementById("blenderCost");
 	onSnapshot(blenderRef, (snap) => {
 		let replace = [];
-		console.log(snap.docs.length);
 		snap.docs.forEach((doc) => {
 			let data = doc.data();
 			let currentTimestamp = data.endTimestamp;
@@ -1726,12 +1721,6 @@ export async function renderElement(container, args) {
 				}
 			});
 		}
-		console.log(gameDocData);
-		console.log(
-			gameDocData.initialBlenderCost,
-			gameDocData.blenderCostRate,
-			blenderEndTimestamps.length,
-		);
 		blenderCostElement.innerText =
 			gameDocData.initialBlenderCost *
 			Math.pow(
@@ -1930,9 +1919,6 @@ export async function renderElement(container, args) {
 			applyNewUpgradeBundles(
 				playerData,
 				gameDocData,
-				data.upgradeBundles.slice(playerData.upgradeBundles.length),
-			);
-			console.log(
 				data.upgradeBundles.slice(playerData.upgradeBundles.length),
 			);
 		}

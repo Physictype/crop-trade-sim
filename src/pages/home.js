@@ -39,7 +39,6 @@ function addProductDependencies(
 			if (add) {
 				recipe.results.forEach((result) => {
 					if (!products.includes(result.name)) {
-						console.log(result.name);
 						currentRequest.availableProducts[result.name] =
 							productData[result.name];
 						productOptions[result.name].classList.remove("!hidden");
@@ -49,7 +48,6 @@ function addProductDependencies(
 			}
 		});
 	}
-	console.log(currentRequest);
 	return currentRequest;
 }
 
@@ -409,7 +407,6 @@ export async function renderElement(container, args) {
 					efficiencyMin: crop.defaultEfficiencyMin,
 					efficiencyMax: crop.defaultEfficiencyMax,
 				};
-				console.log("HELLO)");
 				currentRequest = addProductDependencies(
 					currentRequest,
 					recipes,

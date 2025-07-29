@@ -81,10 +81,8 @@ export async function renderElement(container, args) {
 		idx++;
 	});
 	onSnapshot(playersRef, (snapshot) => {
-		console.log("erm");
 		snapshot.docs.forEach((doc) => {
 			let playerData = doc.data();
-			// console.log(doc.id, score);
 			if (!(doc.id in playerElements)) {
 				let el = document.createElement("tr");
 				let nickname = document.createElement("td");
@@ -100,17 +98,11 @@ export async function renderElement(container, args) {
 		let playerIds = snapshot.docs.map((doc) => doc.id);
 		Object.keys(playerElements).forEach((id) => {
 			if (!playerIds.includes(id)) {
-				console.log("??");
 				delete playerElements[id];
 			}
 		});
 		let elementsArray = Object.values(playerElements);
 		elementsArray.sort((a, b) => {
-			console.log(
-				parseInt(a.children[1].innerText),
-				"<",
-				parseInt(b.children[1].innerText),
-			);
 			return (
 				parseInt(b.children[1].innerText) -
 				parseInt(a.children[1].innerText)
