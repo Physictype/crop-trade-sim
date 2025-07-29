@@ -271,7 +271,7 @@ async function renderTradeStand(
 				body: JSON.stringify({
 					gameId: gameId,
 					targetId: playerId,
-					type: product,
+					product: product,
 					num: amount,
 				}),
 				headers: {
@@ -781,7 +781,7 @@ export async function renderElement(container, args) {
 					gameId: args["gameId"],
 					blenderId: blenderIdInput.value - 1,
 					recipeId: recipeIds[currentSelectedRecipe],
-					count: multiplierInput.value,
+					count: parseInt(multiplierInput.value),
 				}),
 				headers: {
 					"Content-type": "application/json; charset=UTF-8",
@@ -791,71 +791,71 @@ export async function renderElement(container, args) {
 		});
 	});
 
-	let upgradeSection = document.getElementById("upgradeSection");
-	let specialUpgradeSection = document.getElementById("specialUpgrade");
-	let upgradeBidInput = document.getElementById("specialUpgradeBid");
-	if (gameDocData.specialUpgradeBundle != null) {
-		specialUpgradeSection.children[2].innerText =
-			gameDocData.specialUpgradeBundle?.upgradeBundle.name;
-		specialUpgradeSection.children[3].innerText =
-			gameDocData.specialUpgradeBundle?.upgradeBundle.description;
-		document.getElementById("currentBid").innerText =
-			gameDocData.specialUpgradeBundle.currentBid;
-		upgradeBidInput.addEventListener("input", function () {
-			if (parseInt(upgradeBidInput.value) > playerData.money) {
-				upgradeBidInput.value = playerData.money;
-			}
-		});
-	}
-	document
-		.getElementById("submitSpecialUpgradeBid")
-		.addEventListener("click", function () {
-			fetch(
-				"https://api.crop-trade-sim.physictype.dev/specialUpgradeBid",
-				{
-					method: "POST",
-					credentials: "include",
-					body: JSON.stringify({
-						gameId: args["gameId"],
-						bid: parseInt(upgradeBidInput.value),
-					}),
-					headers: {
-						"Content-type": "application/json; charset=UTF-8",
-					},
-				},
-			);
-		});
-	if (gameDocData.specialUpgradeBundle != null) {
-		upgradeSection.classList.remove("hidden");
-	}
+	// let upgradeSection = document.getElementById("upgradeSection");
+	// let specialUpgradeSection = document.getElementById("specialUpgrade");
+	// let upgradeBidInput = document.getElementById("specialUpgradeBid");
+	// if (gameDocData.specialUpgradeBundle != null) {
+	// 	specialUpgradeSection.children[2].innerText =
+	// 		gameDocData.specialUpgradeBundle?.upgradeBundle.name;
+	// 	specialUpgradeSection.children[3].innerText =
+	// 		gameDocData.specialUpgradeBundle?.upgradeBundle.description;
+	// 	document.getElementById("currentBid").innerText =
+	// 		gameDocData.specialUpgradeBundle.currentBid;
+	// 	upgradeBidInput.addEventListener("input", function () {
+	// 		if (parseInt(upgradeBidInput.value) > playerData.money) {
+	// 			upgradeBidInput.value = playerData.money;
+	// 		}
+	// 	});
+	// }
+	// document
+	// 	.getElementById("submitSpecialUpgradeBid")
+	// 	.addEventListener("click", function () {
+	// 		fetch(
+	// 			"https://api.crop-trade-sim.physictype.dev/specialUpgradeBid",
+	// 			{
+	// 				method: "POST",
+	// 				credentials: "include",
+	// 				body: JSON.stringify({
+	// 					gameId: args["gameId"],
+	// 					bid: parseInt(upgradeBidInput.value),
+	// 				}),
+	// 				headers: {
+	// 					"Content-type": "application/json; charset=UTF-8",
+	// 				},
+	// 			},
+	// 		);
+	// 	});
+	// if (gameDocData.specialUpgradeBundle != null) {
+	// 	upgradeSection.classList.remove("hidden");
+	// }
 
-	let bundleProperty = gameDocData.specialUpgradeBundle;
+	// let bundleProperty = gameDocData.specialUpgradeBundle;
 
-	// gameDocData = {
-	// 	availableProducts: gameDocData.availableProducts,
-	// 	currentRound: gameDocData.currentRound,
-	// 	endTimestamp: gameDocData.endTimestamp,
-	// 	plotHeight: gameDocData.plotHeight,
-	// 	plotWidth: gameDocData.plotWidth,
-	// 	roundSection: gameDocData.roundSection,
-	// 	season: gameDocData.season,
-	// 	specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
+	// // gameDocData = {
+	// // 	availableProducts: gameDocData.availableProducts,
+	// // 	currentRound: gameDocData.currentRound,
+	// // 	endTimestamp: gameDocData.endTimestamp,
+	// // 	plotHeight: gameDocData.plotHeight,
+	// // 	plotWidth: gameDocData.plotWidth,
+	// // 	roundSection: gameDocData.roundSection,
+	// // 	season: gameDocData.season,
+	// // 	specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
 
-	// };
-	if (gameDocData.specialUpgradesEnabled) {
-		gameDocData.specialUpgradeBundle = new Proxy(bundleProperty, {
-			set(target, prop, value) {
-				target[prop] = value;
-				specialUpgradeSection.children[2].innerText =
-					gameDocData.specialUpgradeBundle?.upgradeBundle?.name;
-				specialUpgradeSection.children[3].innerText =
-					gameDocData.specialUpgradeBundle?.upgradeBundle?.description;
-				document.getElementById("currentBid").innerText =
-					gameDocData.specialUpgradeBundle.currentBid;
-				return true; // lazy
-			},
-		});
-	}
+	// // };
+	// if (gameDocData.specialUpgradesEnabled) {
+	// 	gameDocData.specialUpgradeBundle = new Proxy(bundleProperty, {
+	// 		set(target, prop, value) {
+	// 			target[prop] = value;
+	// 			specialUpgradeSection.children[2].innerText =
+	// 				gameDocData.specialUpgradeBundle?.upgradeBundle?.name;
+	// 			specialUpgradeSection.children[3].innerText =
+	// 				gameDocData.specialUpgradeBundle?.upgradeBundle?.description;
+	// 			document.getElementById("currentBid").innerText =
+	// 				gameDocData.specialUpgradeBundle.currentBid;
+	// 			return true; // lazy
+	// 		},
+	// 	});
+	// }
 
 	var availableProducts = gameDocData.availableProducts;
 	var timer = document.getElementById("timer");
@@ -1444,7 +1444,7 @@ export async function renderElement(container, args) {
 					body: JSON.stringify({
 						gameId: args["gameId"],
 						seed: product,
-						count: amount,
+						count: parseInt(amount) || 0,
 					}),
 					headers: {
 						"Content-type": "application/json; charset=UTF-8",
@@ -1476,7 +1476,7 @@ export async function renderElement(container, args) {
 					body: JSON.stringify({
 						gameId: args["gameId"],
 						seed: selectedSeed,
-						idx: idx,
+						idx: parseInt(idx),
 					}),
 					headers: {
 						"Content-type": "application/json; charset=UTF-8",

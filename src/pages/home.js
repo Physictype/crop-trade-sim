@@ -187,7 +187,7 @@ export async function renderElement(container, args) {
 		plotWidth: 6,
 		plotHeight: 6,
 		availableProducts: {},
-		specialUpgradesEnabled: false,
+		// specialUpgradesEnabled: false,
 		initialBlenderCost: 20000,
 		blenderCostRate: 15,
 		productWeight: 1,
@@ -395,6 +395,7 @@ export async function renderElement(container, args) {
 	document
 		.getElementById("submitNewGame")
 		.addEventListener("click", async (e) => {
+			window.clearInfoDialog();
 			e.preventDefault();
 			let recipes = (
 				await getDocs(collection(firestore, "recipes"))
