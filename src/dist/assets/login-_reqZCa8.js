@@ -1,4 +1,4 @@
-import{s as a,h as s,f as r}from"./firebase-D3dhZIln.js";import{G as d,_ as l}from"./index-CRmyIa6K.js";const m=s.bind(l);function h(i,c){const t=m`
+import{s as a,h as s,f as r}from"./firebase-D3dhZIln.js";import{G as d,_ as l}from"./index-LrcGhQ-0.js";const m=s.bind(l);function h(i,c){const t=m`
 		<div class="items-center self-center">
 			<h2>Login</h2>
 			<input id="email" type="email" class="border-1 border-black" />

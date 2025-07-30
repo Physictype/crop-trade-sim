@@ -153,7 +153,7 @@ async function renderTradeStand(
 				<td>Product</td>
 				<td>Amount</td>
 				<td>Price Per</td>
-				<td>Efficiency</td>
+				<td>Their Efficiency</td>
 			</tr>
 		</table>
 		<button class="w-full text-center">Trade!</button>
@@ -184,7 +184,7 @@ async function renderTradeStand(
 	</tr>`;
 	let tradeFields = html`<tr>
 		<td><select class="text-center"></select></td>
-		<td><input type="number" min="0" class="w-20 text-center"></input></td>
+		<td><input type="number" min="0" value="0" class="w-20 text-center"></input></td>
 		<td>0</td>
 	</tr>`;
 	render(tradeHeading, temp);
@@ -244,8 +244,8 @@ async function renderTradeStand(
 				);
 				if (!gameData.availableProducts[productName].isCrop) {
 					rows[i].children[3].classList.add(
-						"bg-gray-200",
-						"text-gray-200",
+						"bg-amber-200",
+						"text-amber-200",
 					);
 				}
 			}
@@ -281,14 +281,6 @@ async function renderTradeStand(
 		},
 	);
 }
-
-// function ingredientsToKey(ingredients) {
-// 	let components = [];
-// 	ingredients.forEach(function (ingredient) {
-// 		components.push(ingredient.name + "," + ingredient.count);
-// 	});
-// 	return components.sort().join(";");
-// }
 
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
@@ -338,13 +330,13 @@ export async function renderElement(container, args) {
                         <tr>
                             <td>Product</td>
                             <td>Amount</td>
-                            <td>Price per</td>
+                            <td>Price Per</td>
                         </tr>
                     </table>
 				</div>
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Trading</h3>
-					<div>
+					<div class="tradingSection">
 						<button
 							class="overlay-button w-full text-center bg-amber-100 border-2 rounded-md mt-2"
 							data-pointer="tradeOverlay"
@@ -373,17 +365,6 @@ export async function renderElement(container, args) {
                         <p>Next blender cost: <span id="blenderCost"></span>. <button id="buyBlender" class="w-full text-center bg-amber-100 border-2 rounded-md">Buy blender</button></p>
 					</div>
 				</div>
-				<div class="hidden w-full border-4 p-2" id="upgradeSection">
-					<h3 class="box-heading w-full text-center">Upgrades</h3>
-					<div>
-						<button
-							class="overlay-button"
-							data-pointer="upgradeOverlay"
-						>
-							Open upgrade store
-						</button>
-					</div>
-				</div>
 			</div>
 		</div>
 		<div
@@ -393,7 +374,7 @@ export async function renderElement(container, args) {
 			<div
 				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
 			>
-				<h3 class="text-center">Trading stands</h3>
+				<h3 class="text-center mb-3">Trading stands</h3>
 				<div
 					class="grid w-full grid-cols-2 gap-15"
 					id="tradingStands"
@@ -405,39 +386,13 @@ export async function renderElement(container, args) {
 			id="marketOverlay"
 		>
 			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
+				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
 			>
-				<h3 class="text-center mb-2">Marketplace</h3>
+				<h3 class="text-center mb-3">Marketplace</h3>
 				<div
-					class="grid w-full grid-cols-2 gap-5"
+					class="flex w-full flex-col overflow-y-scroll"
 					id="marketplace"
 				></div>
-			</div>
-		</div>
-		<div
-			class="fixed inset-0 z-50 !hidden flex h-full w-full items-center justify-center bg-black/20"
-			id="upgradeOverlay"
-		>
-			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
-			>
-				<h3 class="text-center">Upgrade store</h3>
-				<div class="" id="upgradeStore"> </div>
-				<div id="specialUpgrade">
-					<h3 class="text-2xl">Special upgrade:</h3>
-					<p>
-						Time until expires:<span> </span>
-						<span id="specialUpgradeTimer">0:00</span>
-					</p>
-					<h4 class="text-xl">Title</h4>
-					<p>Description</p>
-					<br />
-					<p>Bid to beat: <span id="currentBid"></span></p>
-					<label>Your bid: </label>
-					<input id="specialUpgradeBid" type="number" />
-					<br />
-					<button id="submitSpecialUpgradeBid">Submit bid</button>
-				</div>
 			</div>
 		</div>
 		<div
@@ -447,14 +402,12 @@ export async function renderElement(container, args) {
 			<div
 				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
 			>
-				<h3 class="text-center">Recipebook</h3>
-                <input type="text" id="recipebookSearch" class="w-full"/>
-                <p>Click a recipe to select it.</p>
-				<div class="w-full h-[90%]" id="recipebook">
-                    <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll h-[95%]">
-                    </div>
-				</div>
-                <div class="flex gap-5 h-min p-5 mt-auto justify-self-end justify-start [&>*]:content-center">
+				<h3 class="text-center mb-3">Recipebook</h3>
+                <p class="indent-[3px]">Click a recipe to select it.</p>
+                <input type="text" id="recipebookSearch" class="w-full" placeholder="Search for recipes..."/>
+                <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll" id="recipebook">
+                </div>
+                <div class="flex gap-6 h-min pt-2 pl-5 pr-5 mt-auto justify-self-end justify-start [&>*]:content-center">
                     <div>
                         <label>Blender to send to: </label>
                         <select id="sendBlenderId" class="blenderSelect"></select>
@@ -556,7 +509,6 @@ export async function renderElement(container, args) {
 	document.getElementById("stage").innerText = gameDocData.roundSection;
 
 	let recipebook = document.getElementById("recipebook");
-	// let recipesMap = {};
 	let filterInput = document.getElementById("recipebookSearch");
 	let blenderIdInput = document.getElementById("sendBlenderId");
 	let multiplierInput = document.getElementById("recipeMultiplier");
@@ -568,7 +520,7 @@ export async function renderElement(container, args) {
 		snapshot.docs.forEach(function (doc) {
 			let data = doc.data();
 			let recipeElement = html`<div
-				class="flex w-full items-center justify-end rounded-2xl p-5 text-center hover:bg-gray-200"
+				class="flex w-full items-center justify-end rounded-2xl p-5 text-center odd:bg-amber-100 hover:bg-amber-200"
 			>
 				<div
 					class="flex justify-items-center gap-2 [&>*]:relative [&>*]:m-auto [&>*]:h-[53.33px] [&>*]:w-[53.33px] [&>*]:justify-self-center [&>*]:bg-contain"
@@ -580,11 +532,8 @@ export async function renderElement(container, args) {
 			</div>`;
 			let tempContainer = document.createElement("div");
 			render(recipeElement, tempContainer);
-			recipebook.children[0].appendChild(tempContainer.children[0]);
-			let el =
-				recipebook.children[0].children[
-					recipebook.children[0].children.length - 1
-				];
+			recipebook.appendChild(tempContainer.children[0]);
+			let el = recipebook.children[recipebook.children.length - 1];
 			let plusElement = html`<div
 				class="flex items-center justify-center text-3xl"
 			>
@@ -668,13 +617,13 @@ export async function renderElement(container, args) {
 				});
 				el.children[0].appendChild(div.children[0]);
 			});
-			let i = recipebook.children[0].children.length - 1;
+			let i = recipebook.children.length - 1;
 			el.addEventListener("click", function () {
-				recipebook.children[0].children[i].classList.add("bg-gray-100");
+				recipebook.children[i].classList.add("!bg-amber-200");
 				if (currentSelectedRecipe != -1) {
-					recipebook.children[0].children[
-						currentSelectedRecipe
-					].classList.remove("bg-gray-100");
+					recipebook.children[currentSelectedRecipe].classList.remove(
+						"!bg-amber-200",
+					);
 				}
 				if (currentSelectedRecipe == i) {
 					currentSelectedRecipe = -1;
@@ -719,19 +668,12 @@ export async function renderElement(container, args) {
 					}
 				});
 				if (show) {
-					recipebook.children[0].children[i].classList.remove(
-						"!hidden",
-					);
+					recipebook.children[i].classList.remove("!hidden");
 				} else {
-					recipebook.children[0].children[i].classList.add("!hidden");
+					recipebook.children[i].classList.add("!hidden");
 				}
 			}
 		});
-		// blenderIdInput.addEventListener("input", function () {
-		// 	if (blenderIdInput.value == "") {
-		// 		return;
-
-		// });
 		multiplierInput.addEventListener("input", function () {
 			if (currentSelectedRecipe == -1) {
 				multiplierInput.value = "";
@@ -758,9 +700,6 @@ export async function renderElement(container, args) {
 					);
 				}
 			});
-			// if (multiplier < 1) {
-			// 	multiplier = 1;
-			// }
 			multiplierInput.value = multiplier;
 		});
 		blendButton.addEventListener("click", function () {
@@ -786,72 +725,6 @@ export async function renderElement(container, args) {
 			multiplierInput.value = "";
 		});
 	});
-
-	// let upgradeSection = document.getElementById("upgradeSection");
-	// let specialUpgradeSection = document.getElementById("specialUpgrade");
-	// let upgradeBidInput = document.getElementById("specialUpgradeBid");
-	// if (gameDocData.specialUpgradeBundle != null) {
-	// 	specialUpgradeSection.children[2].innerText =
-	// 		gameDocData.specialUpgradeBundle?.upgradeBundle.name;
-	// 	specialUpgradeSection.children[3].innerText =
-	// 		gameDocData.specialUpgradeBundle?.upgradeBundle.description;
-	// 	document.getElementById("currentBid").innerText =
-	// 		gameDocData.specialUpgradeBundle.currentBid;
-	// 	upgradeBidInput.addEventListener("input", function () {
-	// 		if (parseInt(upgradeBidInput.value) > playerData.money) {
-	// 			upgradeBidInput.value = playerData.money;
-	// 		}
-	// 	});
-	// }
-	// document
-	// 	.getElementById("submitSpecialUpgradeBid")
-	// 	.addEventListener("click", function () {
-	// 		fetch(
-	// 			"https://api.crop-trade-sim.physictype.dev/specialUpgradeBid",
-	// 			{
-	// 				method: "POST",
-	// 				credentials: "include",
-	// 				body: JSON.stringify({
-	// 					gameId: args["gameId"],
-	// 					bid: parseInt(upgradeBidInput.value),
-	// 				}),
-	// 				headers: {
-	// 					"Content-type": "application/json; charset=UTF-8",
-	// 				},
-	// 			},
-	// 		);
-	// 	});
-	// if (gameDocData.specialUpgradeBundle != null) {
-	// 	upgradeSection.classList.remove("hidden");
-	// }
-
-	// let bundleProperty = gameDocData.specialUpgradeBundle;
-
-	// // gameDocData = {
-	// // 	availableProducts: gameDocData.availableProducts,
-	// // 	currentRound: gameDocData.currentRound,
-	// // 	endTimestamp: gameDocData.endTimestamp,
-	// // 	plotHeight: gameDocData.plotHeight,
-	// // 	plotWidth: gameDocData.plotWidth,
-	// // 	roundSection: gameDocData.roundSection,
-	// // 	season: gameDocData.season,
-	// // 	specialUpgradesEnabled: gameDocData.specialUpgradesEnabled,
-
-	// // };
-	// if (gameDocData.specialUpgradesEnabled) {
-	// 	gameDocData.specialUpgradeBundle = new Proxy(bundleProperty, {
-	// 		set(target, prop, value) {
-	// 			target[prop] = value;
-	// 			specialUpgradeSection.children[2].innerText =
-	// 				gameDocData.specialUpgradeBundle?.upgradeBundle?.name;
-	// 			specialUpgradeSection.children[3].innerText =
-	// 				gameDocData.specialUpgradeBundle?.upgradeBundle?.description;
-	// 			document.getElementById("currentBid").innerText =
-	// 				gameDocData.specialUpgradeBundle.currentBid;
-	// 			return true; // lazy
-	// 		},
-	// 	});
-	// }
 
 	var availableProducts = gameDocData.availableProducts;
 	var timer = document.getElementById("timer");
@@ -966,7 +839,6 @@ export async function renderElement(container, args) {
 			<p class="absolute right-1 bottom-0 text-sm">
 				${uto0(playerData.products[product])}
 			</p>`;
-		///HERE
 		document.getElementById("products").appendChild(productContainer);
 		productDisplays[product] = productContainer;
 		render(productContent, productContainer);
@@ -1066,7 +938,6 @@ export async function renderElement(container, args) {
 			}
 		});
 
-		// Create seed button
 		if (gameDocData.availableProducts[product].isCrop) {
 			let seedContainer = document.createElement("div");
 			seedContainer.style.backgroundImage = `url('/products/${product}.png')`;
@@ -1176,7 +1047,6 @@ export async function renderElement(container, args) {
 			});
 		}
 
-		// Create offering input
 		const offeringEl = html`<td>${product}</td>
 			<td>
 				<input type="number" placeholder="0" class="w-20 text-center" />
@@ -1332,9 +1202,7 @@ export async function renderElement(container, args) {
 		);
 		document.getElementById("offers").appendChild(offeringContainer);
 
-		// Create marketplace seed row
 		if (gameDocData.availableProducts[product].isCrop) {
-			// clean up multiple instances
 			let harvestSeasons = [];
 			for (let i = 0; i < 4; i++) {
 				if (
@@ -1347,32 +1215,42 @@ export async function renderElement(container, args) {
 					);
 				}
 			}
-			let cropRow = html`<div class="flex h-min w-full gap-10">
-				<div class="w-min text-center">
+			let cropRow = html`<div
+				class="flex h-min w-full gap-10 rounded-2xl p-3 odd:bg-amber-100 hover:bg-amber-200"
+			>
+				<div class="flex h-24 w-min items-center text-center">
 					<div
 						class="h-20 w-20 bg-contain bg-no-repeat"
 						style="background-image: url('/products/${product}.png');"
 					></div>
-					<p>${product}</p>
 				</div>
 				<div class="w-[320px]">
+					<p><b>${product}</b></p>
 					<p>Harvests in ${harvestSeasons.join(", ")}.</p>
 					<p>
 						Minimum seasons:${" "}
-						${availableProducts[product].minSeasons}
+						${availableProducts[product].minSeasons}.
 					</p>
 					<p>
 						Maximum scored:${" "}
-						${availableProducts[product].maxScored}
+						${availableProducts[product].maxScored}.
 					</p>
 				</div>
-				<div class="ml-auto flex gap-2">
-					<div>
-						<input class="w-30" type="number" min="0" />
+				<div class="ml-auto flex items-center gap-5">
+					<div class="text-right">
+						<input
+							class="w-30 text-right"
+							type="number"
+							min="0"
+							placeholder="0"
+						/>
 						<p>Total cost: <span>0</span></p>
 						<p>
 							Price per:${" "}
-							<span>${availableProducts[product].basePrice}</span>
+							<span
+								>${availableProducts[product]
+									.basePrice}.00</span
+							>
 						</p>
 					</div>
 					<button
@@ -1451,8 +1329,6 @@ export async function renderElement(container, args) {
 				.getElementById("marketplace")
 				.appendChild(temp.children[0]);
 		}
-
-		// Create trading stand
 	});
 
 	function renderPlotCell(plot, idx) {
@@ -1520,7 +1396,6 @@ export async function renderElement(container, args) {
 			set(target, prop, value) {
 				if (Object.keys(gameDocData.availableProducts).includes(prop)) {
 					productDisplays[prop].children[1].innerText = uto0(value);
-					// TODO: for now
 				}
 				target[prop] = uto0(value);
 				return true;
@@ -1656,19 +1531,6 @@ export async function renderElement(container, args) {
 		seedButtons[key].children[1].innerText = uto0(playerData.seeds[key]);
 	});
 
-	// getDocs(collection(gameDoc, "players")).then((snapshot) => {
-	// 	snapshot.forEach((doc) => {
-	// 		if (doc.id == args["playerId"]) {
-	// 			return;
-	// 		}
-	// 		renderTradeStand(
-	// 			document.getElementById("tradingStands"),
-	// 			doc.id,
-	// 			args["gameId"],
-	// 			availableProducts,
-	// 		);
-	// 	});
-	// });
 	onSnapshot(collection(gameDoc, "players"), (snapshot) => {
 		snapshot.docChanges().forEach((change) => {
 			if (change.type != "added") return;
@@ -1683,7 +1545,6 @@ export async function renderElement(container, args) {
 			);
 		});
 	});
-	// where to move this
 	let blenderEndTimestamps = [0];
 	let blenderRef = collection(
 		firestore,
@@ -1783,13 +1644,6 @@ export async function renderElement(container, args) {
 			(seconds % 60).toString().padStart(2, "0");
 	});
 
-	// document.getElementById("finishOverlay").children[0].addEventListener("click", (e) => {
-	// 	e.stopPropagation();
-	// });
-	// document.getElementById("finishOverlay").addEventListener("click", (e) => {
-	// 	overlay.classList.toggle("!hidden");
-	// });
-
 	let waitingPlayerUpdate = false;
 	onSnapshot(gameDoc, async (docSnap) => {
 		let data = docSnap.data();
@@ -1873,13 +1727,17 @@ export async function renderElement(container, args) {
 				":" +
 				(seconds % 60).toString().padStart(2, "0");
 			let offersElement = document.getElementById("offers");
+			let tradingElement = document.getElementById("tradingSection");
 			if (gameDocData.roundSection == "Trading") {
 				offersElement.classList.add("!hidden");
+				tradingElement.classList.remove("!hidden");
 				Array.from(offersElement.children).forEach((element) => {
 					element.children[1].disabled = true;
 					element.children[2].disabled = true;
 				});
 			} else {
+				offersElement.classList.remove("!hidden");
+				tradingElement.classList.add("!hidden");
 				Array.from(offersElement.children).forEach((element) => {
 					element.children[1].disabled = false;
 					element.children[2].disabled = false;
@@ -1915,7 +1773,6 @@ export async function renderElement(container, args) {
 	onSnapshot(playerRef, (playerDocSnap) => {
 		let data = playerDocSnap.data();
 		if (data.upgradeBundles.length > playerData.upgradeBundles.length) {
-			// TODO: update gameDocData?
 			applyNewUpgradeBundles(
 				playerData,
 				gameDocData,
@@ -1952,13 +1809,6 @@ export async function renderElement(container, args) {
 			Object.keys(data.cropEfficiencies).forEach((key) => {
 				playerData.cropEfficiencies[key] = data.cropEfficiencies[key];
 			});
-			// Object.keys(availableCrops).forEach((crop) => {
-			// 	if (seedButtons[crop]) {
-			// 		seedButtons[crop].children[1].innerText = uto0(
-			// 			playerData.seeds[crop],
-			// 		);
-			// 	}
-			// });
 		}
 	});
 }

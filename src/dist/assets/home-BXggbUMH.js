@@ -1,4 +1,4 @@
-import{g,c as f,h as k,a as E}from"./firebase-D3dhZIln.js";import{G as M,_ as I}from"./index-CRmyIa6K.js";const B=k.bind(I);function P(u,x,v,t){let o=!0;for(;o;){let a=Object.keys(u.availableProducts);o=!1,x.forEach(i=>{if(o)return;let p=!0;i.ingredients.forEach(d=>{p&&(a.includes(d.name)||(p=!1))}),p&&i.results.forEach(d=>{a.includes(d.name)||(u.availableProducts[d.name]=v[d.name],t[d.name].classList.remove("!hidden"),o=!0)})})}return u}async function U(u,x){const v=B`<div class="pointer-none select-none">
+import{g,c as f,h as k,a as E}from"./firebase-D3dhZIln.js";import{G as M,_ as I}from"./index-LrcGhQ-0.js";const B=k.bind(I);function P(u,x,v,t){let o=!0;for(;o;){let a=Object.keys(u.availableProducts);o=!1,x.forEach(i=>{if(o)return;let p=!0;i.ingredients.forEach(d=>{p&&(a.includes(d.name)||(p=!1))}),p&&i.results.forEach(d=>{a.includes(d.name)||(u.availableProducts[d.name]=v[d.name],t[d.name].classList.remove("!hidden"),o=!0)})})}return u}async function U(u,x){const v=B`<div class="pointer-none select-none">
 		<div
 			class="fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20"
 		>
@@ -80,7 +80,7 @@ import{g,c as f,h as k,a as E}from"./firebase-D3dhZIln.js";import{G as M,_ as I}
 					<input type="number" id="blenderCostRate" value="15" />
 					<br />
 
-					<h3 class="text-xl">Crops</h3>
+					<h3 class="text-xl">Crops and Products</h3>
 					<label>Selected crops:</label>
 					<div
 						class="inline h-min items-center gap-2 space-x-1 bg-amber-100 p-1 wrap-anywhere [&>*]:inline-block [&>*]:rounded-md [&>*]:border-2 [&>*]:border-black [&>*]:p-1 [&>*]:text-center"

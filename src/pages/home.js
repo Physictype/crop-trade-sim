@@ -134,7 +134,7 @@ export async function renderElement(container, args) {
 					<input type="number" id="blenderCostRate" value="15" />
 					<br />
 
-					<h3 class="text-xl">Crops</h3>
+					<h3 class="text-xl">Crops and Products</h3>
 					<label>Selected crops:</label>
 					<div
 						class="inline h-min items-center gap-2 space-x-1 bg-amber-100 p-1 wrap-anywhere [&>*]:inline-block [&>*]:rounded-md [&>*]:border-2 [&>*]:border-black [&>*]:p-1 [&>*]:text-center"
