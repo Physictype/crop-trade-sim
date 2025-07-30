@@ -1,4 +1,4 @@
-import{b as y,d as E,a as p,c as g,g as I,o as v,h as b}from"./firebase-D3dhZIln.js";import{G as x,_ as w}from"./index-LrcGhQ-0.js";const T=b.bind(w);async function k(h,d){const u=T`<div class="pointer-none select-none">
+import{b as y,d as E,a as p,c as g,g as I,o as v,h as b}from"./firebase-D3dhZIln.js";import{G as x,_ as w}from"./index-CmF5Gy7U.js";const T=b.bind(w);async function k(h,d){const u=T`<div class="pointer-none select-none">
 		<div class="flex gap-3">
 			<div>Game ID <span id="gameId" class="select-all"></span></div>
 

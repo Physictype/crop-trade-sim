@@ -372,11 +372,11 @@ export async function renderElement(container, args) {
 			id="tradeOverlay"
 		>
 			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg"
+				class="h-[90%] w-[90%] rounded-2xl bg-white pt-5 pl-6 pr-6 pb-6 opacity-100 shadow-lg flex flex-col"
 			>
 				<h3 class="text-center mb-3">Trading stands</h3>
 				<div
-					class="grid w-full grid-cols-2 gap-15"
+					class="grid w-full grid-cols-2 gap-15 pl-6 pr-6 overflow-y-scroll"
 					id="tradingStands"
 				></div>
 			</div>
@@ -386,7 +386,7 @@ export async function renderElement(container, args) {
 			id="marketOverlay"
 		>
 			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
+				class="h-[90%] w-[90%] rounded-2xl bg-white pt-5 pl-6 pr-6 pb-6 opacity-100 shadow-lg flex flex-col"
 			>
 				<h3 class="text-center mb-3">Marketplace</h3>
 				<div
@@ -400,14 +400,14 @@ export async function renderElement(container, args) {
 			id="recipebookOverlay"
 		>
 			<div
-				class="h-[90%] w-[90%] rounded-2xl bg-white p-6 opacity-100 shadow-lg flex flex-col"
+				class="h-[90%] w-[90%] rounded-2xl bg-white pt-5 pl-6 pr-6 pb-6 opacity-100 shadow-lg flex flex-col"
 			>
 				<h3 class="text-center mb-3">Recipebook</h3>
                 <p class="indent-[3px]">Click a recipe to select it.</p>
                 <input type="text" id="recipebookSearch" class="w-full" placeholder="Search for recipes..."/>
                 <div class="flex text-center flex-col p-3 rounded-2xl overflow-y-scroll" id="recipebook">
                 </div>
-                <div class="flex gap-6 h-min pt-2 pl-5 pr-5 mt-auto justify-self-end justify-start [&>*]:content-center">
+                <div class="flex gap-6 h-min pt-2 mt-auto justify-self-end justify-start [&>*]:content-center">
                     <div>
                         <label>Blender to send to: </label>
                         <select id="sendBlenderId" class="blenderSelect"></select>
@@ -440,7 +440,7 @@ export async function renderElement(container, args) {
 			</div>
 		</div>
         <div
-			class="tooltip-transparent pointer-events-none absolute m-1 !hidden h-min w-fit bg-amber-300 p-2 z-50"
+			class="tooltip-transparent pointer-events-none absolute m-1 !hidden h-min w-fit bg-amber-300 p-2 z-50 rounded-2xl shadow-2xl"
 			id="tooltip"
 		></div>
 	</div>`;
