@@ -22,7 +22,7 @@ export async function renderElement(container, args) {
 		<div class="flex gap-3">
 			<div>Game ID <span id="gameId" class="select-all"></span></div>
 
-			<div><button id="startButton">Start Game!</button></div>
+			<div><button id="startButton">Start Game</button></div>
 		</div>
 		<div class="w-100 items-center justify-center border-2 text-center">
 			<h3>Leaderboard</h3>
@@ -34,23 +34,41 @@ export async function renderElement(container, args) {
 	});
 	render(htmlElement, container);
 	document.getElementById("gameId").innerText = args["gameId"];
-	document.getElementById("startButton").addEventListener("click", (e) => {
-		fetch("https://api.crop-trade-sim.physictype.dev/startGame", {
-			method: "POST",
-			credentials: "include",
-			body: JSON.stringify({
-				gameId: args["gameId"],
-			}),
-			headers: {
-				"Content-type": "application/json; charset=UTF-8",
-			},
-		});
+	let startButton = document.getElementById("startButton");
+	// TODO: make start game state stay after reload, maybe make more sustainable code
+	startButton.addEventListener("click", (e) => {
+		// TODO: make sure this is the same!
+		if (startButton.innerText == "Start Game") {
+			fetch("https://api.crop-trade-sim.physictype.dev/startGame", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
+				},
+			});
+			startButton.innerText = "Stop Game";
+		} else {
+			fetch("https://api.crop-trade-sim.physictype.dev/stopGame", {
+				method: "POST",
+				credentials: "include",
+				body: JSON.stringify({
+					gameId: args["gameId"],
+				}),
+				headers: {
+					"Content-type": "application/json; charset=UTF-8",
+				},
+			});
+			startButton.innerText = "Start Game";
+		}
 	});
 	let playerElements = {};
 	let gameData = await getDoc(doc(firestore, "games", args["gameId"]));
 	if (!gameData.exists()) {
 		window.sendInfoDialog("error", "Game not found.", true);
-		location.pathname = "/";
+		window.location.replace("/");
 		return;
 	}
 	if (gameData.data().host != args["playerId"]) {
@@ -59,7 +77,7 @@ export async function renderElement(container, args) {
 			"You are not the host of this game.",
 			true,
 		);
-		location.pathname = "/";
+		window.location.replace("/");
 		return;
 	}
 	let playersRef = collection(firestore, "games", args["gameId"], "players");

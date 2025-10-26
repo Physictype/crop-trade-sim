@@ -104,3 +104,10 @@ h3 {
 		filter: hue-rotate(360deg);
 	}
 }
+
+.highlight {
+	border: orange 2px solid;
+	background-color: rgb(255, 165, 0,0.4);
+	color: black;
+	/* border-radius: 4px; */
+}

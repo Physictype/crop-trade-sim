@@ -54,16 +54,38 @@ function addProductDependencies(
 export async function renderElement(container, args) {
 	const htmlElement = html`<div class="pointer-none select-none">
 		<div
-			class="fixed inset-0 z-50 flex h-full w-full items-center justify-center bg-black/20"
+			class="fixed inset-0 z-50 flex flex-col h-full w-full gap-10 items-center p-10 justify-center bg-black/20"
 		>
+			<!-- <div class="z-100 mr-auto fixed pl-[4%] pr-[4%] h-[22%] w-[95%] flex [&>*]:h-full [&>*]:w-full [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain"> -->
+			<div class="z-100 pl-[2%] pr-[2%] h-[22%] w-[95%] flex [&>*]:h-full [&>*]:w-full [&>*]:bg-contain [&>*]:bg-no-repeat [&>*]:object-contain">
+				<div class="h-max" style="background-image:url('/products/bread.png')"></div>
+				
+				<div style="background-image:url('/products/lettuce.png')"></div>
+				
+				<div style="background-image:url('/products/matcha leaves.png')"></div>
+				
+				<div style="background-image:url('/products/paper.png')"></div>
+				
+				<div style="background-image:url('/products/potatoes.png')"></div>
+				
+				<div style="background-image:url('/products/tomatoes.png')"></div>
+			</div>
 			<div
-				class="flex h-min w-72 flex-col items-center gap-2 overflow-y-auto rounded-2xl bg-white p-6 text-center opacity-100 shadow-lg"
+				class="flex h-min w-72 flex-col items-center gap-2 rounded-2xl bg-white p-6 text-center opacity-100 shadow-lg"
 			>
 				<h3 class="w-55">Welcome to crop trade sim!</h3>
 				<button id="joinButton">Join Game</button>
 				<button class="overlay-button" data-pointer="newGameOverlay">
 					Create Game
 				</button>
+				<button id="howToPlayButton">How To Play</button>
+				<button id="reportBugButton">Report A Bug</button>
+			</div>
+			<div
+				class="flex h-min w-100 flex-col items-center gap-2 rounded-2xl bg-white p-6 text-center opacity-100 shadow-lg"
+			>
+				<h3>About This Game</h3>
+				<p>This game was created in a class as a project to teach the concept of <em>comparative advantage</em>. Essentially, this tells us that every party should manufacture and get better at manufacutring the things they are good at relative to <em>themselves</em>, rather than other parties.</p>
 			</div>
 		</div>
 		<div
@@ -79,11 +101,11 @@ export async function renderElement(container, args) {
 					<label>Number of Rounds: </label>
 					<input type="number" id="numRounds" value="10" />
 					<label>Planting duration (seconds): </label>
-					<input type="number" id="plantingTime" value="40" />
+					<input type="number" id="plantingTime" value="120" />
 					<label>Offering duration (seconds): </label>
-					<input type="number" id="offeringTime" value="20" />
+					<input type="number" id="offeringTime" value="60" />
 					<label>Trading duration (seconds): </label>
-					<input type="number" id="tradingTime" value="60" />
+					<input type="number" id="tradingTime" value="80" />
 					<br />
 
 					<h3 class="text-xl">Utility Function</h3>
@@ -98,7 +120,6 @@ export async function renderElement(container, args) {
 							type="checkbox"
 							id="normalizeProductUtility"
 							class="relative left-[3px]"
-							checked
 						/>
 					</div>
 					<label>Product utility decay function: </label>
@@ -109,9 +130,9 @@ export async function renderElement(container, args) {
 						<option value="constant">No decay</option>
 					</select>
 					<label>Money utility weight: </label>
-					<input type="number" id="moneyWeight" value="10" />
+					<input type="number" id="moneyWeight" value="0" />
 					<label>Money utility function: </label>
-					<select id="moneyUtilityFunction" value="logarithmic">
+					<select id="moneyUtilityFunction" value="linear">
 						<option value="linear">Linear</option>
 						<option value="logarithmic">Logarithmic</option>
 					</select>
@@ -198,6 +219,12 @@ export async function renderElement(container, args) {
 	document.getElementById("joinButton").addEventListener("click", (e) => {
 		window.location.pathname = "/join";
 	});
+	document.getElementById("howToPlayButton").addEventListener("click", (e) => {
+		window.location.pathname = "/howtoplay";
+	});
+	document.getElementById("reportBugButton").addEventListener("click", (e) => {
+		window.location.href = "https://forms.gle/1KmHcom24ZgCXfK69";
+	})
 
 	document.querySelectorAll(".overlay-button").forEach((element) => {
 		let overlay = document.getElementById(element.dataset.pointer);
@@ -214,9 +241,9 @@ export async function renderElement(container, args) {
 
 	let currentRequest = {
 		numRounds: 10,
-		plantingTime: 40,
-		offeringTime: 20,
-		tradingTime: 60,
+		plantingTime: 120,
+		offeringTime: 60,
+		tradingTime: 80,
 		initialMoney: 100000,
 		plotWidth: 6,
 		plotHeight: 6,
@@ -225,10 +252,10 @@ export async function renderElement(container, args) {
 		initialBlenderCost: 20000,
 		blenderCostRate: 15,
 		productWeight: 1,
-		normalizeProductUtility: true,
+		normalizeProductUtility: false,
 		productUtilityDecay: "linear",
-		moneyWeight: 10,
-		moneyUtilityFunction: "logarithmic",
+		moneyWeight: 0,
+		moneyUtilityFunction: "linear",
 	};
 
 	document.querySelectorAll("#newGameForm > input").forEach((el) => {

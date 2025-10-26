@@ -60,7 +60,6 @@ export async function renderElement(container, args) {
 				return;
 			}
 			if (msg == "Game does not exist.") {
-				console.log("what");
 				window.sendInfoDialog(
 					"error",
 					"That game does not exist.",
@@ -68,8 +67,7 @@ export async function renderElement(container, args) {
 				);
 				return;
 			}
-			window.location.pathname =
-				"/game/" + document.getElementById("gameId").value;
+			window.location.replace("/game/" + document.getElementById("gameId").value);
 		});
 	});
 }

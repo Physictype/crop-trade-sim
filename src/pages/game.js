@@ -135,6 +135,14 @@ function capitalizeFirstLetter(str) {
 	return str[0].toUpperCase() + str.slice(1);
 }
 
+function calcSeasons(season, minSeasons, seasonsMap) {
+	for (let i = minSeasons; i < minSeasons+4; i++) {
+		if ((seasonsMap & (1 << ((season+i+3) % 4))) > 0) {
+			return i;
+		}
+	}
+	return Infinity;
+}
 async function renderTradeStand(
 	container,
 	playerId,
@@ -184,7 +192,7 @@ async function renderTradeStand(
 	</tr>`;
 	let tradeFields = html`<tr>
 		<td><select class="text-center"></select></td>
-		<td><input type="number" min="0" value="0" class="w-20 text-center"></input></td>
+		<td><input type="number" min="0"  placeholder="0" class="w-20 text-center"></input></td>
 		<td>0</td>
 	</tr>`;
 	render(tradeHeading, temp);
@@ -265,6 +273,8 @@ async function renderTradeStand(
 			if (totalCost > playerData.money) {
 				return;
 			}
+			tradeRow.children[1].children[0].value = "";
+			tradeRow.children[2].innerText = 0;
 			fetch("https://api.crop-trade-sim.physictype.dev/tradeFromOffer", {
 				method: "POST",
 				credentials: "include",
@@ -336,7 +346,7 @@ export async function renderElement(container, args) {
 				</div>
 				<div class="w-full border-4 p-2">
 					<h3 class="box-heading w-full text-center">Trading</h3>
-					<div class="tradingSection">
+					<div id="tradingSection">
 						<button
 							class="overlay-button w-full text-center bg-amber-100 border-2 rounded-md mt-2"
 							data-pointer="tradeOverlay"
@@ -552,7 +562,7 @@ export async function renderElement(container, args) {
 				}
 				let ingredientElement = html`<div
 					class="border-2"
-					style="background-image: url('/products/${ingredient.name}.png');"
+					style="background-image: url('/products/${ingredient.name}.png');background-position-y: 50%;background-repeat:no-repeat;"
 				>
 					<p class="absolute right-1 bottom-0 text-sm">
 						${ingredient.count}
@@ -591,7 +601,7 @@ export async function renderElement(container, args) {
 				resultsAdded = true;
 				let resultElement = html`<div
 					class="border-2"
-					style="background-image: url('/products/${result.name}.png');"
+					style="background-image: url('/products/${result.name}.png');background-position-y: 50%;background-repeat:no-repeat;"
 				>
 					<p class="absolute right-1 bottom-0 text-sm">
 						${result.count}
@@ -730,6 +740,9 @@ export async function renderElement(container, args) {
 	var timer = document.getElementById("timer");
 	setInterval(function () {
 		let seconds = Math.ceil((gameDocData.endTimestamp - Date.now()) / 1000);
+		if (gameDocData.paused) {
+			seconds = Math.ceil((gameDocData.endTimestamp-gameDocData.pauseTimestamp)/1000);
+		}
 		if (isNaN(seconds)) {
 			seconds = 0;
 		}
@@ -833,6 +846,7 @@ export async function renderElement(container, args) {
 	Object.keys(availableProducts).forEach((product) => {
 		let productContainer = document.createElement("div");
 		productContainer.style.backgroundImage = `url('/products/${product}.png')`;
+		productContainer.style.backgroundPositionY = "50%";
 		let productContent = html`<p class="absolute top-0 right-1 text-sm">
 				≤${uto0(gameDocData.availableProducts[product].maxScored)}
 			</p>
@@ -941,6 +955,7 @@ export async function renderElement(container, args) {
 		if (gameDocData.availableProducts[product].isCrop) {
 			let seedContainer = document.createElement("div");
 			seedContainer.style.backgroundImage = `url('/products/${product}.png')`;
+			seedContainer.style.backgroundPositionY = "50%";
 			let seedContent = html`<p class="absolute top-0 right-1 text-sm">
 					+1
 				</p>
@@ -952,7 +967,8 @@ export async function renderElement(container, args) {
 			seedContainer.addEventListener("click", (e) => {
 				if (
 					gameDocData.roundSection != "Planting" ||
-					gameDocData.currentRound == 0
+					gameDocData.currentRound == 0 ||
+					gameDocData.currentRound > gameDocData.numRounds
 				) {
 					return;
 				}
@@ -1066,7 +1082,8 @@ export async function renderElement(container, args) {
 			(e) => {
 				if (
 					gameDocData.roundSection != "Offering" ||
-					gameDocData.currentRound == 0
+					gameDocData.currentRound == 0 ||
+					gameDocData.currentRound > gameDocData.numRounds
 				) {
 					offeringContainer.children[1].children[0].value =
 						playerData.offers[product]?.num || "";
@@ -1091,7 +1108,7 @@ export async function renderElement(container, args) {
 						playerData.offers[product]?.num || "";
 				}
 				if (
-					playerData.offers[product].num ==
+					uto0(playerData.offers[product]?.num) ==
 					uto0(
 						parseInt(
 							offeringContainer.children[1].children[0].value,
@@ -1139,7 +1156,8 @@ export async function renderElement(container, args) {
 			(e) => {
 				if (
 					gameDocData.roundSection == "Trading" ||
-					gameDocData.currentRound == 0
+					gameDocData.currentRound == 0 ||
+					gameDocData.currentRound > gameDocData.numRounds
 				) {
 					offeringContainer.children[2].children[0].value =
 						playerData.offers[product]?.pricePer || "";
@@ -1157,7 +1175,7 @@ export async function renderElement(container, args) {
 						playerData.offers[product]?.pricePer || "";
 				}
 				if (
-					playerData.offers[product].pricePer ==
+					uto0(playerData.offers[product]?.pricePer) ==
 					uto0(
 						parseInt(
 							offeringContainer.children[2].children[0].value,
@@ -1221,7 +1239,7 @@ export async function renderElement(container, args) {
 				<div class="flex h-24 w-min items-center text-center">
 					<div
 						class="h-20 w-20 bg-contain bg-no-repeat"
-						style="background-image: url('/products/${product}.png');"
+						style="background-image: url('/products/${product}.png');background-position-y: 25%;background-repeat:no-repeat;"
 					></div>
 				</div>
 				<div class="w-[320px]">
@@ -1295,7 +1313,7 @@ export async function renderElement(container, args) {
 			});
 			let buyButton = temp.children[0].children[2].children[1];
 			buyButton.addEventListener("click", (e) => {
-				if (gameDocData.currentRound == 0) {
+				if (gameDocData.currentRound == 0 || gameDocData.currentRound > gameDocData.numRounds) {
 					return;
 				}
 				let amount = parseInt(buyFields.children[0].value);
@@ -1337,7 +1355,8 @@ export async function renderElement(container, args) {
 		cell.addEventListener("click", function () {
 			if (
 				gameDocData.roundSection != "Planting" ||
-				gameDocData.currentRound == 0
+				gameDocData.currentRound == 0 ||
+				gameDocData.currentRound > gameDocData.numRounds
 			) {
 				return;
 			}
@@ -1378,8 +1397,23 @@ export async function renderElement(container, args) {
 		cell.addEventListener("mousemove", function (e) {
 			if (playerData.plot[idx]?.type > "") {
 				tooltip.element.classList.remove("!hidden");
-				let plantInfo = html`${playerData.plot[idx]?.type}, stage
-				${" " + playerData.plot[idx]?.stage}`;
+				let plantInfo = html`<p>
+						A ${playerData.plot[idx]?.type} crop of stage
+						${" " + playerData.plot[idx]?.stage}.
+					</p>
+					<p>
+						Will be ready in${" "}
+						${calcSeasons(
+							gameDocData.season,
+							gameDocData.availableProducts[
+								playerData.plot[idx]?.type
+							].minSeasons - playerData.plot[idx]?.stage,
+							gameDocData.availableProducts[
+								playerData.plot[idx]?.type
+							].seasonsMap,
+						)}
+						${" "}season(s).
+					</p>`;
 				render(plantInfo, tooltip.element);
 			}
 		});
@@ -1418,6 +1452,7 @@ export async function renderElement(container, args) {
 				}
 				plot.children[prop].style.backgroundImage =
 					"url('/products/" + value.type + ".png')";
+				plot.children[prop].style.backgroundPositionY = "40%";
 				target[prop] = value;
 				return true;
 			},
@@ -1523,6 +1558,7 @@ export async function renderElement(container, args) {
 		}
 		plot.children[key].style.backgroundImage =
 			"url('/products/" + playerData.plot[key].type + ".png')";
+		plot.children[key].style.backgroundPositionY = "40%";
 	});
 	Object.keys(gameDocData.availableProducts).forEach((key) => {
 		if (!gameDocData.availableProducts[key].isCrop) return;
@@ -1648,10 +1684,12 @@ export async function renderElement(container, args) {
 	onSnapshot(gameDoc, async (docSnap) => {
 		let data = docSnap.data();
 		if (data.currentRound > gameDocData.numRounds) {
-			let sortedDocs = await getDocs(
-				collection(firestore, "games", args["gameId"], "players"),
-			);
-			Array.from(sortedDocs).sort(
+			let sortedDocs = (
+				await getDocs(
+					collection(firestore, "games", args["gameId"], "players"),
+				)
+			).docs;
+			sortedDocs = Array.from(sortedDocs).sort(
 				(a, b) => b.data().utility - a.data().utility,
 			);
 			let place = 1;
@@ -1686,6 +1724,8 @@ export async function renderElement(container, args) {
 				.classList.remove("!hidden");
 			return;
 		}
+		gameDocData.paused = data.paused;
+		gameDocData.pauseTimestamp = data.pauseTimestamp;
 		if (data.specialUpgradesEnabled) {
 			gameDocData.specialUpgradeBundle.currentBid =
 				data.specialUpgradeBundle.currentBid;
@@ -1748,6 +1788,9 @@ export async function renderElement(container, args) {
 	document
 		.getElementById("buyBlender")
 		.addEventListener("click", function () {
+			if (gameDocData.currentRound == 0 || gameDocData.currentRound > gameDocData.numRounds) {
+				return;
+			}
 			if (parseFloat(blenderCostElement.innerText) > playerData.money) {
 				return;
 			}

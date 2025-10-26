@@ -18,7 +18,7 @@ export function renderElement(container, args) {
 			</button>
 			<p id="confirmation" class="hidden">
 				A link has been sent to your email address. Make sure to check
-				your spam folder in case it was blocked by the email server.
+				your spam folder if you don't recieve it.
 			</p>
 		</div>
 	`;

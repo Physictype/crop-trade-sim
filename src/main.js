@@ -7,6 +7,7 @@ const routes = {
 	"/finishLogin": () => import("/pages/finishLogin.js"),
 	"/host": () => import("/pages/host.js"),
 	"/join": () => import("/pages/join.js"),
+	"/howtoplay": () => import("/pages/howtoplay.js"),
 	// "/home": () => import("/pages/finishLogin.js"),
 	// "/dashboard": () => import("./pages/dashboard.js"),
 	// "/verify": () => import("./pages/verify.js"),
